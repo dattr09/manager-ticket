@@ -1,0 +1,50 @@
+<?php
+
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+
+if (! function_exists('vn')) {
+    /** Hiển thị thời điểm UTC theo giờ Việt Nam. */
+    function vn(?CarbonInterface $at, string $format = 'H:i d/m/Y', string $empty = '—'): string
+    {
+        return $at ? $at->copy()->setTimezone(config('ticketing.timezone'))->format($format) : $empty;
+    }
+}
+
+if (! function_exists('vn_input')) {
+    /** Giá trị cho ô datetime-local. */
+    function vn_input(?CarbonInterface $at): string
+    {
+        return vn($at, 'Y-m-d\TH:i', '');
+    }
+}
+
+if (! function_exists('from_vn')) {
+    /** Đọc giờ Việt Nam người dùng nhập và trả về UTC. */
+    function from_vn(?string $value): ?CarbonImmutable
+    {
+        return blank($value) ? null : CarbonImmutable::parse($value, config('ticketing.timezone'))->utc();
+    }
+}
+
+if (! function_exists('hms')) {
+    /** Thời lượng dễ đọc từ số giây. */
+    function hms(?int $seconds): string
+    {
+        if ($seconds === null) {
+            return '—';
+        }
+        $sign = $seconds < 0 ? '-' : '';
+        $minutes = intdiv(abs($seconds), 60);
+
+        return $sign.($minutes >= 60 ? intdiv($minutes, 60).' giờ ' : '').($minutes % 60).' phút';
+    }
+}
+
+if (! function_exists('label')) {
+    /** Nhãn tiếng Việt của một giá trị danh mục trong config/ticketing.php. */
+    function label(string $list, ?string $key, string $empty = '—'): string
+    {
+        return $key === null || $key === '' ? $empty : (config("ticketing.$list.$key") ?? $key);
+    }
+}

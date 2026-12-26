@@ -1,0 +1,1 @@
+<div class="col-6 col-md-2"><label class="form-label" for="from">Từ ngày</label><input class="form-control" type="date" id="from" name="from" value="{{ $from }}"></div><div class="col-6 col-md-2"><label class="form-label" for="to">Đến ngày</label><input class="form-control" type="date" id="to" name="to" value="{{ $to }}"></div>
