@@ -37,7 +37,7 @@ class Idempotency
             $record->update(['response' => $response]);
 
             return $response;
-        });
+        }, 5); // MySQL có thể hủy một giao dịch do deadlock, chạy lại là an toàn vì chưa có gì được lưu.
     }
 
     private function fingerprint(array $payload): string

@@ -260,7 +260,7 @@
   }, 45000);
 
   // Mở đúng tab hoặc hộp thoại theo địa chỉ.
-  const open = location.hash && $(location.hash);
+  const open = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
   if (open?.classList.contains('modal')) bootstrap.Modal.getOrCreateInstance(open).show();
   $$('[data-bs-toggle=tab]').forEach((t) => {
     if (t.dataset.bsTarget === location.hash) bootstrap.Tab.getOrCreateInstance(t).show();

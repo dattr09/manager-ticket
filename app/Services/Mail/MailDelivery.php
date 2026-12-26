@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\OutboxEntry;
 use App\Services\AttachmentStore;
 use App\Services\Notifier;
+use App\Support\SecretScrubber;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -100,7 +101,7 @@ class MailDelivery
             }
 
             return $result;
-        });
+        }, 5);
     }
 
     private function alert(Message $message, string $result, ?string $error): void
@@ -163,6 +164,6 @@ class MailDelivery
 
     private function maskError(string $error): string
     {
-        return mb_substr(\App\Support\SecretScrubber::scrub(preg_replace('/(username|user) "[^"]*"/i', '$1 "[đã che]"', $error))[0], 0, 1000);
+        return mb_substr(SecretScrubber::scrub(preg_replace('/(username|user) "[^"]*"/i', '$1 "[đã che]"', $error))[0], 0, 1000);
     }
 }

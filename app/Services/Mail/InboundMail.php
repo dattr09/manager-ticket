@@ -8,6 +8,7 @@ use App\Models\Contact;
 use App\Models\Message;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Models\Website;
 use App\Services\AttachmentStore;
 use App\Services\Notifier;
 use Illuminate\Database\Eloquent\Builder;
@@ -54,7 +55,7 @@ class InboundMail
             'source_link' => $data['source_link'] ?? null,
             'is_auto' => $data['is_auto'] ?? $this->looksAutomatic($data['from_email'], $data['subject']),
             'website_id' => $website,
-            'customer_id' => $website ? \App\Models\Website::findOrFail($website)->customer_id : null,
+            'customer_id' => $website ? Website::findOrFail($website)->customer_id : null,
             'holder_id' => $data['holder_id'] ?? $actor->id,
             'remind_at' => from_vn($data['remind_at'] ?? null) ?? now()->addHours(2),
             'review_note' => $twin ? "Nghi trùng với thư #{$twin->id}" : ($website ? null : 'Chưa xác định website'),

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TicketStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -56,7 +57,6 @@ class Ticket extends BaseModel
             ->whereIn('tickets.customer_id', $customerIds)
             ->orWhere('tickets.assignee_id', $user->id)
             ->orWhere('tickets.reviewer_id', $user->id)
-            ->orWhere('tickets.support_owner_id', $user->id)
             ->when($user->ledTeamIds(), fn ($w, $teams) => $w->orWhereIn('tickets.team_id', $teams))
             ->orWhereIn('tickets.id', TicketParticipant::where('user_id', $user->id)
                 ->where(fn ($p) => $p->whereNull('expires_at')->orWhere('expires_at', '>', now()))
@@ -232,7 +232,7 @@ class Ticket extends BaseModel
     }
 
     /** Hạn gần nhất để sắp xếp và cảnh báo trên danh sách. */
-    public function nearestDue(): ?\Carbon\CarbonImmutable
+    public function nearestDue(): ?CarbonImmutable
     {
         return collect([
             $this->next_action_at,

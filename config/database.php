@@ -59,6 +59,8 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'timezone' => '+00:00',
+            // Đọc sau khi khóa phải thấy dữ liệu mới nhất, và tránh khóa khoảng gây deadlock khi nhiều người cùng ghi.
+            'isolation_level' => 'READ COMMITTED',
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),

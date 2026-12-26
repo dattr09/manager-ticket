@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Tickets\TicketCommandBus;
 use App\Exceptions\BusinessException;
 use App\Models\Mailbox;
 use App\Models\Message;

@@ -6,10 +6,12 @@ use App\Models\Contact;
 use App\Models\Customer;
 use App\Models\CustomerAccess;
 use App\Models\SlaPolicy;
+use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\WebsiteDomain;
 use App\Services\Audit;
+use App\Support\SecretScrubber;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -36,7 +38,7 @@ class CustomerController extends Controller
 
         return view('customers.show', [
             'customer' => $customer->load(['websites.domains', 'contacts', 'supportOwner', 'slaPolicy']), 'owners' => $this->owners(),
-            'policies' => SlaPolicy::where('is_active', true)->whereNotNull('approved_at')->get(), 'teams' => \App\Models\Team::where('is_active', true)->get(),
+            'policies' => SlaPolicy::where('is_active', true)->whereNotNull('approved_at')->get(), 'teams' => Team::where('is_active', true)->get(),
             'tickets' => Ticket::visibleTo($request->user())->where('customer_id', $customer->id)->with('website.domains')->latest('id')->limit(15)->get(),
         ]);
     }
@@ -95,7 +97,7 @@ class CustomerController extends Controller
             'is_active' => ['boolean'],
         ]);
 
-        return ['notes' => \App\Support\SecretScrubber::scrub((string) ($data['notes'] ?? ''))[0] ?: null] + $data;
+        return ['notes' => SecretScrubber::scrub((string) ($data['notes'] ?? ''))[0] ?: null] + $data;
     }
 
     private function check(Request $request, Customer $customer): void

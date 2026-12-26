@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\EmailTemplate;
+use App\Models\MailAttempt;
 use App\Models\Message;
 use App\Models\Ticket;
 use App\Services\Mail\Composer;
@@ -63,7 +64,7 @@ class MessageController extends Controller
 
         return view('messages.show', [
             'ticket' => $ticket, 'message' => $message->load(['attachments', 'tickets', 'creator']), 'review' => $isDraft ? $this->composer->review($message) : null,
-            'stamp' => $isDraft ? Composer::stamp($message) : null, 'attempts' => \App\Models\MailAttempt::where('message_id', $message->id)->latest('id')->get(),
+            'stamp' => $isDraft ? Composer::stamp($message) : null, 'attempts' => MailAttempt::where('message_id', $message->id)->latest('id')->get(),
         ]);
     }
 

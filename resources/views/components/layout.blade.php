@@ -50,7 +50,7 @@
     </aside>
     <div class="wrap">
         <div class="top">
-            <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu">Menu</button>
+            <button class="btn btn-outline-secondary text-nowrap flex-shrink-0 d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu">Menu</button>
             @if($me->allows('tickets.view'))
                 <form class="find" action="{{ route('tickets.index') }}" role="search">
                     <input type="hidden" name="view" value="all">

@@ -6,7 +6,6 @@ use App\Enums\TicketStatus;
 use App\Exceptions\BusinessException;
 use App\Models\Category;
 use App\Models\Contact;
-use App\Models\Message;
 use App\Models\Service;
 use App\Models\Tag;
 use App\Models\Ticket;
@@ -16,6 +15,7 @@ use App\Rules\SafeUrl;
 use App\Services\AttachmentStore;
 use App\Services\Idempotency;
 use App\Services\Mail\InboundMail;
+use App\Services\Notifier;
 use App\Services\Sla\SlaService;
 use App\Support\SecretScrubber;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +30,7 @@ class CreateTicket
         private readonly SlaService $sla,
         private readonly AttachmentStore $files,
         private readonly InboundMail $inbound,
-        private readonly \App\Services\Notifier $notifier,
+        private readonly Notifier $notifier,
     ) {}
 
     public static function suggestPriority(string $impact, string $urgency): string
@@ -200,9 +200,9 @@ class CreateTicket
     private function nextCode(): string
     {
         $period = vn(now(), 'Ym');
-        DB::table('ticket_sequences')->insertOrIgnore(['period' => $period, 'last_no' => 0]);
-        $next = DB::table('ticket_sequences')->where('period', $period)->lockForUpdate()->value('last_no') + 1;
-        DB::table('ticket_sequences')->where('period', $period)->update(['last_no' => $next]);
+        // Một câu lệnh lấy thẳng khóa ghi. Tách thành chèn rồi khóa sẽ deadlock khi nhiều người tạo cùng lúc.
+        DB::statement('INSERT INTO ticket_sequences (period, last_no) VALUES (?, 1) ON DUPLICATE KEY UPDATE last_no = last_no + 1', [$period]);
+        $next = DB::table('ticket_sequences')->where('period', $period)->value('last_no');
 
         return sprintf('%s-%s-%06d', config('ticketing.code_prefix'), $period, $next);
     }

@@ -1,8 +1,10 @@
 <?php
 
 use App\Jobs\DeliverMail;
+use App\Models\Attachment;
 use App\Models\OutboxEntry;
 use App\Models\User;
+use App\Services\AttachmentStore;
 use App\Services\Audit;
 use App\Services\Mail\MailDelivery;
 use App\Services\ReminderService;
@@ -63,6 +65,21 @@ Artisan::command('ticket:health', function (SystemHealth $health) {
 })->purpose('Kiểm tra sức khỏe, trả mã lỗi khác 0 khi có vấn đề');
 
 Artisan::command('ticket:heartbeat {name}', fn (string $name) => SystemHealth::beat($name))->purpose('Ghi nhận một tác vụ bên ngoài vừa chạy xong, ví dụ backup');
+
+Artisan::command('ticket:verify-files', function (AttachmentStore $store) {
+    $total = $bad = 0;
+    foreach (Attachment::lazyById(200) as $file) {
+        $total++;
+        $path = $store->path($file);
+        if (! is_file($path) || hash_file('sha256', $path) !== $file->sha256) {
+            $bad++;
+            $this->error("Thiếu hoặc sai nội dung: tệp #{$file->id} của ticket #{$file->ticket_id}");
+        }
+    }
+    $this->info("Đã đối chiếu $total tệp, $bad tệp có vấn đề.");
+
+    return $bad ? 1 : 0;
+})->purpose('Đối chiếu tệp đính kèm với cơ sở dữ liệu, dùng sau khi phục hồi');
 
 Artisan::command('ticket:prune', function () {
     $keys = DB::table('idempotency_keys')->where('created_at', '<', now()->subDays(7))->delete();

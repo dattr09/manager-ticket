@@ -14,7 +14,7 @@
     @php($cycle = $row['cycle'])
     @php($d = $row['data'])
     @if($row['kind'] === 'event')
-        <div class="line"><time>{{ vn($row['at'], 'H:i d/m') }}</time><div class="wrap"><strong>{{ $d->actor?->name ?? 'Hệ thống' }}</strong> {{ $d->summary }}@if($d->to_status && $d->from_status) <span class="text-secondary">→ {{ \App\Enums\TicketStatus::from($d->to_status)->label() }}</span>@endif
+        <div class="line"><time>{{ vn($row['at'], 'H:i d/m') }}</time><div class="wrap"><strong>{{ $d->actor?->name ?? 'Hệ thống' }}</strong> {{ $d->actor ? \Illuminate\Support\Str::chopStart($d->summary, "{$d->actor->name} ") : $d->summary }}@if($d->to_status && $d->from_status) <span class="text-secondary">→ {{ \App\Enums\TicketStatus::from($d->to_status)->label() }}</span>@endif
             @if(! empty($d->data['reproduce']))<div class="prose text-secondary">Cách tái hiện: {{ $d->data['reproduce'] }}</div>@endif</div></div>
     @elseif($row['kind'] === 'note')
         <div class="line note"><time>{{ vn($row['at'], 'H:i d/m') }}</time><div class="wrap"><strong>{{ $d->user->name }}</strong> <span class="st st-wait">Ghi chú nội bộ</span><div class="prose">{{ $d->body }}</div>@foreach($d->attachments as $f)<a class="me-2" href="{{ route('attachments.download', $f) }}">{{ $f->original_name }}</a>@endforeach</div></div>

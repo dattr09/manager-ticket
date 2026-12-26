@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Tickets\TicketAction;
 use App\Models\WorkLog;
+use App\Support\SecretScrubber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +20,7 @@ class WorkLogController extends Controller
                 TicketAction::stopLog($locked);
             }
             if (filled($data['description'] ?? null) && $locked->description === null) {
-                $locked->update(['description' => \App\Support\SecretScrubber::scrub($data['description'])[0]]);
+                $locked->update(['description' => SecretScrubber::scrub($data['description'])[0]]);
             }
         });
 
