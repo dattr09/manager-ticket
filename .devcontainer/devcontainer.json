@@ -1,0 +1,17 @@
+{
+  "name": "Cánh Cam Ticket – bản dùng thử",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/manager-ticket",
+  "remoteUser": "vscode",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Website ticket", "onAutoForward": "openBrowser" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "postAttachCommand": "bash .devcontainer/info.sh",
+  // Chờ cài và khởi động xong rồi mới mở cửa sổ, để người thử không gặp trang lỗi.
+  "waitFor": "postStartCommand"
+}
