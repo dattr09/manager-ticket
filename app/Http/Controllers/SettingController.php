@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Mail\RenewalDigest;
+use App\Models\AuditLog;
+use App\Models\DevGroup;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\Audit;
+use App\Services\DevReport;
+use App\Services\ImageCleaner;
+use App\Services\Mfa;
+use App\Services\RenewalReminder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+class SettingController extends Controller
+{
+    public function index(RenewalReminder $reminder, ImageCleaner $cleaner)
+    {
+        $last = Setting::read('last_remind_at');
+        $tick = from_vn(Setting::read('last_schedule_at'));
+
+        return view('settings.index', [
+            'users' => User::orderByDesc('is_active')->orderBy('name')->get(), 'groups' => DevGroup::orderBy('code')->get(),
+            'greeting' => Setting::read('report_greeting') ?: DevReport::GREETING, 'emails' => Setting::read('reminder_emails'), 'recipients' => $reminder->recipients(),
+            'mailOff' => in_array(config('mail.default'), ['log', 'array'], true), 'lastRun' => $last ? from_vn($last) : null,
+            'images' => $cleaner->total(), 'closed' => $cleaner->closed(), 'cleanable' => $cleaner->ready(), 'lastClean' => $cleaner->lastCleanedAt(), 'nextClean' => $cleaner->nextAutoAt(), 'scheduled' => $tick !== null && $tick->gt(now()->subMinutes(5)),
+            'logs' => AuditLog::with('user')->latest('id')->limit(30)->get(),
+        ]);
+    }
+
+    public function save(Request $request)
+    {
+        $data = $request->validate(['report_greeting' => ['required', 'string', 'max:500'], 'reminder_emails' => ['nullable', 'string', 'max:2000']]);
+        foreach (preg_split('/[\s,;]+/', (string) $data['reminder_emails'], -1, PREG_SPLIT_NO_EMPTY) as $email) {
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw ValidationException::withMessages(['reminder_emails' => "“{$email}” không phải địa chỉ email."]);
+            }
+        }
+        foreach ($data as $key => $value) {
+            Setting::put($key, $value);
+        }
+        Audit::log('settings_saved', null, $data);
+
+        return $this->done($request, ['message' => 'Đã lưu cài đặt.'], route('settings'));
+    }
+
+    /** Dọn tay. Lần dọn tự động kế tiếp được tính lại từ đây. */
+    public function cleanImages(Request $request, ImageCleaner $cleaner)
+    {
+        $done = $cleaner->clean('Dọn');
+
+        return $this->done($request, ['message' => $done['count'] ? "Đã dọn {$done['count']} ảnh, giải phóng ".mb_size($done['size']).'.' : 'Không có ảnh nào cần dọn.'], route('settings'));
+    }
+
+    public function saveGroup(Request $request, ?DevGroup $group = null)
+    {
+        $group ??= new DevGroup;
+        $request->merge(['code' => Str::upper(trim((string) $request->input('code')))]);
+        $group->fill($request->validate(['code' => ['required', 'string', 'max:5', Rule::unique('dev_groups')->ignore($group->id)], 'name' => ['required', 'string', 'max:100'], 'is_active' => ['boolean']]))->save();
+        Audit::changes('group_saved', $group);
+
+        return $this->done($request, ['message' => 'Đã lưu mảng.'], route('settings'));
+    }
+
+    public function editUser(?User $user = null)
+    {
+        return view('settings.user', ['user' => $user ?? new User]);
+    }
+
+    public function saveUser(Request $request, ?User $user = null)
+    {
+        $user ??= new User;
+        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email:rfc', 'max:191', Rule::unique('users')->ignore($user->id)],
+            'is_admin' => ['boolean'], 'is_active' => ['boolean'], 'temporary_password' => [$user->exists ? 'nullable' : 'required', PasswordRule::min(10)->letters()->numbers()],
+        ]);
+        if ($user->is($request->user()) && (! $request->boolean('is_active') || ! $request->boolean('is_admin'))) {
+            throw ValidationException::withMessages(['is_admin' => 'Bạn không thể tự khóa hoặc tự bỏ quyền quản trị của mình.']);
+        }
+        $user->fill(['name' => $data['name'], 'email' => $data['email'], 'is_admin' => $request->boolean('is_admin'), 'is_active' => $request->boolean('is_active')]);
+        if (! empty($data['temporary_password'])) {
+            $user->fill(['password' => $data['temporary_password'], 'must_change_password' => true]);
+        }
+        $revoke = $user->exists && ($user->isDirty('password') || ($user->isDirty('is_active') && ! $user->is_active));
+        $user->save();
+        Audit::changes('user_saved', $user);
+        if ($revoke) {
+            $user->revokeSessions();
+        }
+
+        return $this->done($request, ['message' => 'Đã lưu tài khoản.'], route('settings'));
+    }
+
+    public function resetMfa(Request $request, User $user, Mfa $mfa)
+    {
+        $request->validate(['current_password' => ['required', 'current_password']]);
+        $mfa->disable($user);
+        $user->revokeSessions($user->is($request->user()) ? $request->session()->getId() : null);
+        Audit::log('mfa_reset_by_admin', $user);
+
+        return back()->with('success', 'Đã đặt lại xác thực hai lớp và đăng xuất các phiên của người này.');
+    }
+
+    public function testMail(Request $request)
+    {
+        try {
+            Mail::to($request->user()->email)->send(new RenewalDigest(collect()));
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'Chưa gửi được thư: '.Str::limit($e->getMessage(), 200));
+        }
+
+        return back()->with('success', "Đã gửi thư thử tới {$request->user()->email}.");
+    }
+}

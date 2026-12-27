@@ -2,111 +2,107 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Contact;
 use App\Models\Customer;
-use App\Models\CustomerAccess;
-use App\Models\SlaPolicy;
-use App\Models\Team;
-use App\Models\Ticket;
-use App\Models\User;
-use App\Models\WebsiteDomain;
+use App\Rules\SafeUrl;
 use App\Services\Audit;
-use App\Support\SecretScrubber;
+use App\Services\DevAccess;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CustomerController extends Controller
 {
     public function index(Request $request)
     {
-        $ids = $request->user()->customerIds();
         $q = trim((string) $request->query('q'));
         $like = '%'.addcslashes($q, '%_\\').'%';
 
         return view('customers.index', [
-            'q' => $q, 'owners' => $this->owners(),
-            'customers' => Customer::with(['websites' => fn ($w) => $w->whereNull('archived_at')->with('domains'), 'supportOwner'])->when($ids !== null, fn ($c) => $c->whereIn('id', $ids))
-                ->when($q !== '', fn ($c) => $c->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)
-                    ->orWhereHas('contacts', fn ($x) => $x->where('email', 'like', $like))->orWhereHas('websites.domains', fn ($x) => $x->where('domain', 'like', '%'.addcslashes(WebsiteDomain::normalize($q), '%_\\').'%'))))
-                ->orderBy('name')->paginate(25)->withQueryString(),
+            'q' => $q,
+            'customers' => Customer::withCount(['tickets as open_count' => fn ($t) => $t->open()])->with(['renewals' => fn ($r) => $r->where('is_active', true)->orderBy('expires_on')])
+                ->when($q !== '', fn ($c) => $c->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('website_url', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('email', 'like', $like)))
+                ->orderByDesc('is_active')->orderBy('name')->paginate(50)->withQueryString(),
         ]);
     }
 
-    public function show(Request $request, Customer $customer)
+    public function show(Request $request, Customer $customer, DevAccess $access)
     {
-        $this->check($request, $customer);
+        $all = $request->boolean('all');
 
         return view('customers.show', [
-            'customer' => $customer->load(['websites.domains', 'contacts', 'supportOwner', 'slaPolicy']), 'owners' => $this->owners(),
-            'policies' => SlaPolicy::where('is_active', true)->whereNotNull('approved_at')->get(), 'teams' => Team::where('is_active', true)->get(),
-            'tickets' => Ticket::visibleTo($request->user())->where('customer_id', $customer->id)->with('website.domains')->latest('id')->limit(15)->get(),
+            'customer' => $customer->load(['renewals' => fn ($r) => $r->orderByDesc('is_active')->orderBy('expires_on')]), 'all' => $all, 'code' => $access->code(),
+            'tickets' => $customer->tickets()->with('group')->withCount('files')->when(! $all, fn ($q) => $q->open())->orderBy('number')->get(),
+            'hidden' => $all ? 0 : $customer->tickets()->whereNotIn('status', config('ticketing.open_statuses'))->count(),
         ]);
     }
 
-    public function store(Request $request)
+    /** Nhận ra khách khi dán link hoặc gõ tên lúc thêm yêu cầu. */
+    public function lookup(Request $request)
     {
-        $data = $this->validated($request, null);
-        $customer = Customer::create($data);
-        // Người tạo cần thấy khách vừa tạo để nhập tiếp website và liên hệ.
-        foreach (array_unique(array_filter([$request->user()->id, $customer->support_owner_id])) as $userId) {
-            CustomerAccess::firstOrCreate(['user_id' => $userId, 'customer_id' => $customer->id], ['granted_by' => $request->user()->id]);
+        $input = $request->validate(['q' => ['required', 'string', 'max:1000']])['q'];
+        $customer = Customer::locate($input);
+
+        return response()->json([
+            'domain' => Customer::domainOf($input),
+            'customer' => $customer ? ['name' => $customer->name, 'website' => $customer->website_url, 'pm' => $customer->pm, 'account' => $customer->account_manager, 'devs' => $customer->devNames(), 'url' => route('customers.edit', $customer)] : null,
+        ]);
+    }
+
+    public function edit(Request $request, ?Customer $customer = null)
+    {
+        if (! $customer) {
+            $domain = Customer::domainOf($request->query('website'));
+            $customer = new Customer(['website_url' => $domain ? "https://$domain" : null, 'name' => mb_substr((string) $request->query('name'), 0, 191)]);
         }
+
+        return view('customers.edit', ['customer' => $customer, 'forTicket' => ! $customer->exists && $request->boolean('ticket')]);
+    }
+
+    public function save(Request $request, ?Customer $customer = null)
+    {
+        $customer ??= new Customer;
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:191'], 'website_url' => ['nullable', 'string', 'max:500', new SafeUrl], 'contact_name' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:60'], 'email' => ['nullable', 'email', 'max:255'], 'notes' => ['nullable', 'string', 'max:5000'], 'is_active' => ['boolean'],
+            'pm' => ['nullable', 'string', 'max:100'], 'account_manager' => ['nullable', 'string', 'max:100'], 'devs' => ['nullable', 'string', 'max:500'],
+        ] + ($customer->exists ? [] : ['accounts' => ['nullable', 'string', 'max:20000']]));
+        $same = Customer::named($data['name']);
+        if ($same && $same->id !== $customer->id) {
+            throw ValidationException::withMessages(['name' => 'Đã có khách tên này.']);
+        }
+        if (! empty($data['website_url']) && ($owner = $customer->sameWebsite($data['website_url']))) {
+            throw ValidationException::withMessages(['website_url' => "Website này đang thuộc khách {$owner->name}."]);
+        }
+        $customer->fill(['name' => trim($data['name'])] + $data);
+        $customer->devs = implode(', ', $customer->devNames()) ?: null;
+        $customer->save();
         Audit::changes('customer_saved', $customer);
 
-        return $this->done($request, ['message' => 'Đã tạo khách hàng.'], route('customers.show', $customer), 201);
+        return $this->done($request, ['message' => 'Đã lưu khách hàng.'], $request->boolean('ticket') ? route('tickets.create', ['customer' => $customer->id]) : route('customers.show', $customer));
     }
 
-    public function update(Request $request, Customer $customer)
+    /** Tài khoản truy cập CMS, hosting. Mỗi lần xem và sửa đều được ghi nhật ký. */
+    public function accounts(Customer $customer)
     {
-        $this->check($request, $customer);
-        $customer->update($this->validated($request, $customer));
-        Audit::changes('customer_saved', $customer);
+        Audit::log('accounts_viewed', $customer);
 
-        return $this->done($request, ['message' => 'Đã lưu khách hàng.']);
+        return view('customers.accounts', ['customer' => $customer]);
     }
 
-    public function saveContact(Request $request, Customer $customer)
+    public function saveAccounts(Request $request, Customer $customer)
     {
-        $this->check($request, $customer);
-        $contact = $request->integer('id') ? $customer->contacts()->findOrFail($request->integer('id')) : new Contact(['customer_id' => $customer->id]);
-        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
-        $data = $request->validate([
-            'name' => ['nullable', 'string', 'max:255'], 'salutation' => ['nullable', 'string', 'max:60'], 'phone' => ['nullable', 'string', 'max:40'],
-            'email' => ['required', 'email:rfc', 'max:255', Rule::unique('contacts')->where('customer_id', $customer->id)->ignore($contact->id)],
-            'is_technical' => ['boolean'], 'is_billing_approver' => ['boolean'], 'is_partner' => ['boolean'], 'verified' => ['boolean'], 'is_active' => ['boolean'],
-        ]);
-        $contact->fill([
-            'name' => $data['name'] ?? null, 'salutation' => $data['salutation'] ?? null, 'phone' => $data['phone'] ?? null, 'email' => $data['email'],
-            'is_technical' => ! empty($data['is_technical']), 'is_billing_approver' => ! empty($data['is_billing_approver']), 'is_partner' => ! empty($data['is_partner']), 'is_active' => ! empty($data['is_active']),
-        ]);
-        $contact->verified_at = ! empty($data['verified']) ? ($contact->isDirty('email') ? now() : ($contact->verified_at ?? now())) : null;
-        $contact->save();
-        Audit::changes('contact_saved', $contact);
+        $data = $request->validate(['accounts' => ['nullable', 'string', 'max:20000']]);
+        $customer->update($data);
+        Audit::log('accounts_saved', $customer);
 
-        return $this->done($request, ['message' => 'Đã lưu liên hệ.']);
+        return $this->done($request, ['message' => 'Đã lưu tài khoản truy cập.'], route('customers.show', $customer));
     }
 
-    private function validated(Request $request, ?Customer $customer): array
+    public function renewShare(Request $request, Customer $customer)
     {
-        $data = $request->validate([
-            'code' => ['required', 'string', 'max:30', 'alpha_dash:ascii', Rule::unique('customers')->ignore($customer?->id)],
-            'name' => ['required', 'string', 'max:255'],
-            'notes' => ['nullable', 'string', 'max:5000'],
-            'support_owner_id' => ['nullable', 'integer', Rule::in($this->owners()->pluck('id'))],
-            'sla_policy_id' => ['nullable', 'integer', Rule::exists('sla_policies', 'id')->whereNotNull('approved_at')->where('is_active', true)],
-            'is_active' => ['boolean'],
-        ]);
+        $customer->renewShare();
+        $customer->save();
+        Audit::log('share_link_changed', $customer);
 
-        return ['notes' => SecretScrubber::scrub((string) ($data['notes'] ?? ''))[0] ?: null] + $data;
-    }
-
-    private function check(Request $request, Customer $customer): void
-    {
-        abort_unless($request->user()->canSeeCustomer($customer->id), 404);
-    }
-
-    private function owners()
-    {
-        return User::active()->withPermission('tickets.reply')->orderBy('name')->get(['id', 'name']);
+        return $this->done($request, ['message' => 'Đã đổi link. Link cũ không mở được nữa.'], route('customers.show', $customer));
     }
 }

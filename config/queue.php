@@ -13,10 +13,7 @@ return [
     |
     */
 
-    'default' => env('QUEUE_CONNECTION', 'database'),
-
-    // Hosting không chạy được tiến trình nền: để scheduler gọi worker ngắn mỗi phút.
-    'via_cron' => (bool) env('QUEUE_VIA_CRON', false),
+    'default' => env('QUEUE_CONNECTION', 'sync'),
 
     /*
     |--------------------------------------------------------------------------

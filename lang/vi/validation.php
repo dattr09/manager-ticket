@@ -38,23 +38,13 @@ return [
     'unique' => ':Attribute đã tồn tại.',
     'uploaded' => 'Tải :attribute không thành công, có thể tệp quá lớn.',
 
-    'custom' => [
-        'expected_version' => ['required' => 'Thiếu phiên bản ticket. Hãy tải lại trang.'],
-        'item_ids' => ['required' => 'Hãy chọn ít nhất một hạng mục.'],
-    ],
-
     'attributes' => [
-        'acceptance_criteria' => 'tiêu chí đạt', 'actual' => 'kết quả thực tế', 'address' => 'địa chỉ', 'amount' => 'chi phí', 'approver' => 'người duyệt', 'approver_name' => 'người duyệt', 'assignee_id' => 'người nhận',
-        'backup_ref' => 'mã bản sao lưu', 'body' => 'nội dung', 'calendar_id' => 'lịch làm việc', 'cancel_reason' => 'lý do hủy', 'category_id' => 'loại yêu cầu', 'cc' => 'CC', 'changes' => 'nội dung thay đổi', 'checked_on' => 'ngày kiểm tra',
-        'close_evidence' => 'bằng chứng đóng', 'close_reason' => 'căn cứ đóng', 'code' => 'mã', 'committed_due_at' => 'hạn đã thống nhất', 'confirmed' => 'xác nhận', 'currency' => 'đơn vị tiền', 'customer_id' => 'khách hàng', 'date' => 'ngày',
-        'decision' => 'quyết định', 'deployed_at' => 'giờ triển khai', 'description' => 'mô tả', 'duplicate_code' => 'mã ticket chính', 'email' => 'email', 'ended_at' => 'giờ kết thúc', 'ends_on' => 'ngày hết hạn', 'environment' => 'môi trường',
-        'evidence' => 'bằng chứng', 'files' => 'tệp', 'files.*' => 'tệp', 'from' => 'từ ngày', 'from_email' => 'email người gửi', 'handover' => 'nội dung bàn giao', 'holder_id' => 'người giữ', 'how_to_test' => 'cách kiểm', 'impact' => 'ảnh hưởng',
-        'item_id' => 'hạng mục', 'item_ids' => 'hạng mục', 'kind' => 'loại', 'label' => 'nhãn', 'legacy_ref' => 'mã cũ', 'links.*.label' => 'nhãn liên kết', 'links.*.url' => 'liên kết', 'mailbox_id' => 'hộp thư', 'manual_reason' => 'lý do nhập bù', 'message_id' => 'mã thư',
-        'name' => 'tên', 'next_action' => 'việc tiếp theo', 'next_action_at' => 'mốc tiếp theo', 'outcome' => 'kết quả xem thư', 'password' => 'mật khẩu', 'previewed' => 'đã xem trước', 'primary_domain' => 'tên miền chính', 'priority' => 'ưu tiên', 'priority_reason' => 'lý do ưu tiên',
-        'production_url' => 'URL production', 'purpose' => 'loại thư', 'reason' => 'lý do', 'received_at' => 'giờ nhận', 'related_code' => 'mã ticket liên quan', 'remind_at' => 'giờ nhắc', 'reproduce' => 'bước tái hiện', 'request' => 'nội dung cần',
-        'requested_due_at' => 'hạn khách đề nghị', 'resolution_summary' => 'tóm tắt kết quả', 'result' => 'kết quả', 'review_note' => 'ghi chú xác minh', 'reviewer_id' => 'người kiểm thử', 'risk' => 'mức rủi ro', 'roles' => 'vai trò', 'rollback_plan' => 'phương án hoàn tác',
-        'rollback_result' => 'kết quả hoàn tác', 'scope' => 'phạm vi', 'scope_status' => 'tình trạng phạm vi', 'sender_email' => 'email người gửi', 'sent_at' => 'giờ gửi', 'source' => 'nguồn', 'source_link' => 'liên kết thư gốc', 'staging_url' => 'URL staging',
-        'started_at' => 'giờ bắt đầu', 'state' => 'trạng thái', 'status' => 'trạng thái', 'stop_criteria' => 'tiêu chí dừng', 'subject' => 'tiêu đề', 'summary' => 'nội dung thay đổi', 'support_owner_id' => 'đầu mối Support', 'team_id' => 'nhóm', 'temporary_password' => 'mật khẩu tạm',
-        'text' => 'nội dung', 'title' => 'tiêu đề', 'to' => 'người nhận', 'urgency' => 'độ khẩn', 'urgent_reason' => 'lý do khẩn', 'url' => 'liên kết', 'versions' => 'phiên bản', 'waited_reason' => 'lý do', 'waiting_for' => 'chờ ai', 'waived_reason' => 'lý do miễn trừ', 'website_id' => 'website', 'work_kind' => 'loại công',
+        'access_code' => 'mã 6 số', 'accounts' => 'tài khoản', 'assignee' => 'người thực hiện', 'code' => 'mã', 'contact_name' => 'người liên hệ', 'content' => 'nội dung yêu cầu', 'customer' => 'khách hàng', 'customer_name' => 'tên khách', 'pm' => 'PM', 'account_manager' => 'Account', 'devs' => 'dev',
+        'cycle_months' => 'chu kỳ', 'deadline' => 'deadline', 'dev_group_id' => 'mảng', 'dev_note' => 'kỹ thuật note', 'effort' => 'số giờ', 'email' => 'email', 'error_url' => 'link xem lỗi', 'expires_on' => 'ngày hết hạn',
+        'files' => 'tệp', 'files.*' => 'tệp', 'ids' => 'yêu cầu', 'kind' => 'loại', 'label' => 'thông tin', 'name' => 'tên', 'note' => 'ghi chú', 'notes' => 'ghi chú', 'password' => 'mật khẩu', 'phone' => 'điện thoại / Zalo', 'received_on' => 'ngày gửi',
+        'remind_days' => 'số ngày nhắc trước', 'reminder_emails' => 'email nhận nhắc hạn', 'report_greeting' => 'câu mở đầu', 'report_note' => 'ghi chú ngắn', 'source' => 'nguồn', 'status' => 'trạng thái', 'support_note' => 'support note',
+        'dev_name' => 'tên của bạn', 'done_note' => 'ghi chú', 'reason' => 'lý do', 'temporary_password' => 'mật khẩu tạm', 'website_url' => 'website',
+        // Thêm yêu cầu: mỗi ý một dòng.
+        'items' => 'yêu cầu', 'items.*.content' => 'nội dung yêu cầu ở dòng :position', 'items.*.deadline' => 'deadline ở dòng :position', 'items.*.error_url' => 'link xem lỗi ở dòng :position', 'items.*.dev_group_id' => 'mảng ở dòng :position', 'items.*.assignee' => 'người thực hiện ở dòng :position', 'items.*.effort' => 'số giờ ở dòng :position', 'items.*.support_note' => 'support note ở dòng :position', 'items.*.files' => 'tệp ở dòng :position', 'items.*.files.*' => 'tệp ở dòng :position',
     ],
 ];

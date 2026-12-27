@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 
 name="$(php scripts/db-client.php name)"
 [ "$2" = "$name" ] || { echo "Tên đã gõ ($2) khác cơ sở dữ liệu trong cấu hình ($name). Dừng lại để tránh ghi nhầm." >&2; exit 1; }
-# Hàng đợi trong bản sao có thể còn thư chưa gửi. Phải khóa thư đi trước khi có dữ liệu.
+# Bản sao cũ sẽ nhắc lại các hạn đã nhắc. Phải tạm dừng thư nhắc trước khi có dữ liệu.
 [ "$(php scripts/db-client.php paused)" = yes ] || { echo 'Đặt TICKET_OUTBOUND_PAUSED=true trong .env (và chạy lại php artisan config:cache nếu có dùng) rồi thử lại.' >&2; exit 1; }
 
 work="$(mktemp -d)"
@@ -27,4 +27,4 @@ mkdir -p "$files"
 tar -C "$files" --skip-old-files -xzf "$bundle/attachments.tar.gz"
 php artisan migrate --force
 php artisan ticket:verify-files
-echo "Đã phục hồi vào $name. Thư đi và nhắc hẹn đang tạm dừng cho tới khi bỏ TICKET_OUTBOUND_PAUSED."
+echo "Đã phục hồi vào $name. Thư nhắc hạn đang tạm dừng cho tới khi bỏ TICKET_OUTBOUND_PAUSED."

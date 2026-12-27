@@ -1,22 +1,14 @@
 <?php
 
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\Admin\CatalogController;
-use App\Http\Controllers\Admin\SlaController;
-use App\Http\Controllers\Admin\SystemController;
-use App\Http\Controllers\Admin\TeamController;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\InboxController;
-use App\Http\Controllers\MessageController;
-use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\ReportController;
+use App\Http\Controllers\DevController;
+use App\Http\Controllers\DevReportController;
+use App\Http\Controllers\RenewalController;
+use App\Http\Controllers\ReplyController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TicketController;
-use App\Http\Controllers\WebsiteController;
-use App\Http\Controllers\WorkLogController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -39,95 +31,59 @@ Route::middleware(['auth', 'ready'])->group(function () {
     Route::post('/account/mfa/confirm', [AccountController::class, 'confirmMfa'])->name('account.mfa.confirm');
     Route::post('/account/mfa/disable', [AccountController::class, 'disableMfa'])->name('account.mfa.disable');
 
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/my-work', [DashboardController::class, 'myWork'])->name('my-work');
-    Route::get('/calendar', [DashboardController::class, 'calendar'])->name('calendar');
-    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
-    Route::get('/notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
-    Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
-    Route::get('/notifications/{notification}', [NotificationController::class, 'open'])->name('notifications.open')->whereNumber('notification');
-
-    Route::middleware('can.do:inbox.manage')->group(function () {
-        Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
-        Route::get('/inbox/create', [InboxController::class, 'create'])->name('inbox.create');
-        Route::post('/inbox/messages', [InboxController::class, 'store'])->name('inbox.store');
-        Route::get('/inbox/messages/{message}', [InboxController::class, 'show'])->name('inbox.show');
-        Route::patch('/inbox/messages/{message}', [InboxController::class, 'update'])->name('inbox.update');
-        Route::post('/inbox/messages/{message}/link', [InboxController::class, 'link'])->name('inbox.link');
-        Route::post('/inbox/messages/{message}/bounce', [InboxController::class, 'bounce'])->name('inbox.bounce');
-    });
-
-    Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index')->middleware('can.do:tickets.view');
-    Route::post('/tickets/filters', [TicketController::class, 'saveFilter'])->name('tickets.filters.store');
-    Route::delete('/tickets/filters/{filter}', [TicketController::class, 'deleteFilter'])->name('tickets.filters.destroy');
-    Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create')->middleware('can.do:tickets.create');
-    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store')->middleware('can.do:tickets.create');
-    Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::get('/', [TicketController::class, 'index'])->name('tickets.index');
+    Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
+    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show')->whereNumber('ticket');
     Route::patch('/tickets/{ticket}', [TicketController::class, 'update'])->name('tickets.update');
-    Route::post('/tickets/{ticket}/assignments', [TicketController::class, 'assign'])->name('tickets.assignments');
+    Route::post('/tickets/{ticket}/status', [TicketController::class, 'status'])->name('tickets.status');
+    Route::get('/files/{attachment}', [TicketController::class, 'file'])->name('files.show')->whereNumber('attachment');
+    Route::delete('/files/{attachment}', [TicketController::class, 'deleteFile'])->name('files.destroy');
 
-    Route::get('/tickets/{ticket}/messages/create', [MessageController::class, 'create'])->name('messages.create');
-    Route::post('/tickets/{ticket}/messages/preview', [MessageController::class, 'preview'])->name('messages.preview');
-    Route::get('/tickets/{ticket}/messages/{message}', [MessageController::class, 'show'])->name('messages.show')->whereNumber('message');
-    Route::post('/tickets/{ticket}/messages/send', [MessageController::class, 'send'])->name('messages.send');
-    Route::post('/tickets/{ticket}/messages/{message}/manage', [MessageController::class, 'manage'])->name('messages.manage')->whereNumber('message');
+    Route::get('/replies', [ReplyController::class, 'index'])->name('replies');
+    Route::post('/replies', [ReplyController::class, 'save'])->name('replies.save');
 
-    // Mọi lệnh nghiệp vụ còn lại: accept, return, start, wait, resume, submit-test, close, reopen...
-    Route::post('/tickets/{ticket}/{action}', [TicketController::class, 'run'])->name('tickets.run')->where('action', '[a-z-]+');
+    Route::get('/report', [DevReportController::class, 'index'])->name('report');
+    Route::post('/report/text', [DevReportController::class, 'text'])->name('report.text');
+    Route::post('/report/sent', [DevReportController::class, 'sent'])->name('report.sent');
+    Route::post('/report/code', [DevReportController::class, 'changeCode'])->name('report.code');
 
-    Route::post('/work-logs/{workLog}/stop', [WorkLogController::class, 'stop'])->name('work-logs.stop');
-    Route::post('/work-logs/{workLog}/billable', [WorkLogController::class, 'billable'])->name('work-logs.billable');
-    Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])->name('attachments.download');
-    Route::post('/attachments/{attachment}/scope', [AttachmentController::class, 'scope'])->name('attachments.scope');
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/lookup', [CustomerController::class, 'lookup'])->name('customers.lookup');
+    Route::get('/customers/create', [CustomerController::class, 'edit'])->name('customers.create');
+    Route::post('/customers/{customer?}', [CustomerController::class, 'save'])->name('customers.save')->whereNumber('customer');
+    Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show')->whereNumber('customer');
+    Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
+    Route::get('/customers/{customer}/accounts', [CustomerController::class, 'accounts'])->name('customers.accounts');
+    Route::post('/customers/{customer}/accounts', [CustomerController::class, 'saveAccounts'])->name('customers.accounts.save');
+    Route::post('/customers/{customer}/share', [CustomerController::class, 'renewShare'])->name('customers.share');
 
-    Route::middleware('can.do:directory.view')->group(function () {
-        Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
-        Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show')->whereNumber('customer');
-        Route::get('/websites/{website}', [WebsiteController::class, 'show'])->name('websites.show')->whereNumber('website');
+    Route::get('/renewals', [RenewalController::class, 'index'])->name('renewals.index');
+    Route::get('/renewals/create', [RenewalController::class, 'edit'])->name('renewals.create');
+    Route::get('/renewals/{renewal}', [RenewalController::class, 'edit'])->name('renewals.edit')->whereNumber('renewal');
+    Route::post('/renewals/{renewal?}', [RenewalController::class, 'save'])->name('renewals.save')->whereNumber('renewal');
+    Route::post('/renewals/{renewal}/extend', [RenewalController::class, 'extend'])->name('renewals.extend');
+
+    Route::middleware('admin')->prefix('settings')->group(function () {
+        Route::get('/', [SettingController::class, 'index'])->name('settings');
+        Route::post('/', [SettingController::class, 'save'])->name('settings.save');
+        Route::post('/groups/{group?}', [SettingController::class, 'saveGroup'])->name('settings.group');
+        Route::post('/test-mail', [SettingController::class, 'testMail'])->name('settings.test-mail')->middleware('throttle:5,10');
+        Route::post('/clean-images', [SettingController::class, 'cleanImages'])->name('settings.clean-images');
+        Route::get('/users/create', [SettingController::class, 'editUser'])->name('users.create');
+        Route::get('/users/{user}', [SettingController::class, 'editUser'])->name('users.edit')->whereNumber('user');
+        Route::post('/users/{user?}', [SettingController::class, 'saveUser'])->name('users.save')->whereNumber('user');
+        Route::post('/users/{user}/reset-mfa', [SettingController::class, 'resetMfa'])->name('users.reset-mfa');
     });
-    Route::middleware('can.do:directory.manage')->group(function () {
-        Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
-        Route::patch('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
-        Route::post('/customers/{customer}/contacts', [CustomerController::class, 'saveContact'])->name('contacts.save');
-        Route::post('/customers/{customer}/websites', [WebsiteController::class, 'store'])->name('websites.store');
-        Route::patch('/websites/{website}', [WebsiteController::class, 'update'])->name('websites.update');
-        Route::post('/websites/{website}/services', [WebsiteController::class, 'saveService'])->name('services.save');
-        Route::post('/websites/{website}/access', [WebsiteController::class, 'saveAccess'])->name('access.save');
-        Route::post('/websites/{website}/snapshots', [WebsiteController::class, 'saveSnapshot'])->name('snapshots.save');
-        Route::post('/websites/{website}/transfer', [WebsiteController::class, 'transfer'])->name('websites.transfer');
-    });
+});
 
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index')->middleware('can.do:reports.view');
-    Route::get('/reports/tickets', [ReportController::class, 'tickets'])->name('reports.tickets')->middleware('can.do:reports.view');
-    Route::get('/reports/client', [ReportController::class, 'client'])->name('reports.client')->middleware('can.do:reports.client');
-    Route::post('/reports/exports', [ReportController::class, 'export'])->name('reports.export')->middleware('can.do:reports.export,reports.client');
-
-    Route::prefix('admin')->name('admin.')->group(function () {
-        Route::middleware('can.do:admin.users')->group(function () {
-            Route::get('/users', [UserController::class, 'index'])->name('users');
-            Route::get('/users/create', [UserController::class, 'edit'])->name('users.create');
-            Route::get('/users/{user}', [UserController::class, 'edit'])->name('users.edit');
-            Route::post('/users/{user?}', [UserController::class, 'save'])->name('users.save');
-            Route::post('/users/{user}/invite', [UserController::class, 'invite'])->name('users.invite');
-            Route::post('/users/{user}/reset-mfa', [UserController::class, 'resetMfa'])->name('users.reset-mfa');
-            Route::get('/teams', [TeamController::class, 'index'])->name('teams');
-            Route::post('/teams/{team?}', [TeamController::class, 'save'])->name('teams.save');
-            Route::get('/roles', [TeamController::class, 'roles'])->name('roles');
-            Route::post('/roles', [TeamController::class, 'saveRoles'])->name('roles.save');
-        });
-        Route::middleware('can.do:admin.settings')->group(function () {
-            Route::get('/sla', [SlaController::class, 'index'])->name('sla');
-            Route::post('/sla/policies', [SlaController::class, 'savePolicy'])->name('sla.policies');
-            Route::post('/sla/policies/{policy}/state', [SlaController::class, 'policyState'])->name('sla.policy-state');
-            Route::post('/sla/calendars/{calendar?}', [SlaController::class, 'saveCalendar'])->name('sla.calendars');
-            Route::post('/sla/calendars/{calendar}/exceptions', [SlaController::class, 'saveException'])->name('sla.exceptions');
-            Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog');
-            Route::post('/catalog/categories/{category?}', [CatalogController::class, 'saveCategory'])->name('catalog.category');
-            Route::post('/catalog/templates', [CatalogController::class, 'saveTemplate'])->name('catalog.template');
-            Route::post('/catalog/mailboxes', [CatalogController::class, 'saveMailbox'])->name('catalog.mailbox');
-            Route::get('/system', [SystemController::class, 'health'])->name('system');
-            Route::post('/system/test-mail', [SystemController::class, 'testMail'])->name('system.test-mail')->middleware('throttle:5,10');
-        });
-        Route::get('/audit', [SystemController::class, 'audit'])->name('audit')->middleware('can.do:admin.audit');
-    });
+// Dev: mở bằng link và mã 6 số, không đăng nhập. Chỉ xem và báo Done.
+// Link nằm ngay sau tên miền nên phải khai báo sau mọi đường dẫn khác.
+Route::middleware('throttle:120,1')->prefix('{token}')->where(['token' => '[2-9a-z]{8}'])->name('dev.')->group(function () {
+    Route::get('/', [DevController::class, 'show'])->name('show');
+    Route::post('/', [DevController::class, 'unlock'])->name('unlock');
+    Route::post('/tai-khoan', [DevController::class, 'accounts'])->name('accounts');
+    Route::post('/y/{number}/done', [DevController::class, 'markDone'])->name('done')->whereNumber('number');
+    Route::post('/y/{number}/undo', [DevController::class, 'undo'])->name('undo')->whereNumber('number');
+    Route::get('/tep/{attachment}', [DevController::class, 'file'])->name('file')->whereNumber('attachment');
 });

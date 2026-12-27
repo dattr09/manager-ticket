@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Attachment extends BaseModel
@@ -11,13 +12,13 @@ class Attachment extends BaseModel
         return $this->belongsTo(Ticket::class);
     }
 
-    public function message(): BelongsTo
+    public function scopeImages(Builder $query): Builder
     {
-        return $this->belongsTo(Message::class);
+        return $query->where('mime', 'like', 'image/%');
     }
 
-    public function uploader(): BelongsTo
+    public function isImage(): bool
     {
-        return $this->belongsTo(User::class, 'uploaded_by');
+        return str_starts_with($this->mime, 'image/');
     }
 }

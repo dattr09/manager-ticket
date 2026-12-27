@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** Mỗi yêu cầu: tài khoản còn hoạt động, đã đổi mật khẩu tạm và đã bật xác thực hai lớp nếu vai trò bắt buộc. */
+/** Mỗi yêu cầu: tài khoản còn hoạt động, đã đổi mật khẩu tạm và đã bật xác thực hai lớp nếu hệ thống bắt buộc. */
 class EnsureAccountReady
 {
     public function handle(Request $request, Closure $next)
@@ -23,7 +23,7 @@ class EnsureAccountReady
             return redirect()->route('account.show')->with('error', 'Hãy đổi mật khẩu tạm trước khi tiếp tục.');
         }
         if ($user->needsMfa() && ! $user->mfa_confirmed_at && ! $request->routeIs('account.*', 'logout')) {
-            return redirect()->route('account.show')->with('error', 'Vai trò của bạn cần bật xác thực hai lớp trước khi tiếp tục.');
+            return redirect()->route('account.show')->with('error', 'Bạn cần bật xác thực hai lớp trước khi tiếp tục.');
         }
 
         return $next($request);

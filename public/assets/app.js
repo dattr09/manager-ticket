@@ -8,8 +8,113 @@
     del(key) { try { localStorage.removeItem(key); } catch { /* bỏ qua */ } },
   };
 
+  // ---- Tệp CSS tải hụt vì mạng chập chờn: tải lại một lần thay vì để trang mất giao diện ----
+  const styled = (link) => { try { return link.sheet.cssRules.length > 0; } catch { return false; } };
+  $$('link[rel=stylesheet]').filter((link) => !styled(link)).forEach((link) => {
+    const again = link.cloneNode();
+    again.href = link.href + '&retry=1';
+    again.addEventListener('load', () => link.remove());
+    link.after(again);
+  });
+
+  // ---- Thu gọn menu, nhớ cho lần sau ----
+  $('#fold')?.addEventListener('click', (e) => {
+    const mini = $('.shell').classList.toggle('mini');
+    e.currentTarget.setAttribute('aria-expanded', String(!mini));
+    document.cookie = `menu=${mini ? 'mini' : 'full'}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+  });
+
+  // ---- Thêm yêu cầu: mỗi ý một hàng ----
+  const lines = $('#lines');
+  if (lines) {
+    const form = lines.closest('form');
+    const add = $('#add-line');
+    const rows = () => $$('[data-row]', lines);
+    const refresh = () => {
+      const all = rows();
+      all.forEach((row, i) => {
+        $$('[name]', row).forEach((el) => { el.name = el.name.replace(/^items\[\d+\]/, `items[${i}]`); });
+        $('[data-remove-row]', row).hidden = all.length === 1;
+      });
+      add.disabled = all.length >= Number(lines.dataset.max);
+    };
+    const showPicked = (input) => {
+      const box = $('[data-picked]', input.closest('[data-row]'));
+      $$('img', box).forEach((img) => URL.revokeObjectURL(img.src));
+      box.replaceChildren(...[...input.files].map((file) => {
+        if (!file.type.startsWith('image/')) { const name = document.createElement('span'); name.textContent = file.name; return name; }
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file); img.alt = img.title = file.name;
+        return img;
+      }));
+      if (!input.files.length) return;
+      const drop = document.createElement('button');
+      drop.type = 'button'; drop.className = 'btn btn-sm btn-link p-0'; drop.textContent = 'Bỏ tệp';
+      drop.addEventListener('click', () => { input.value = ''; showPicked(input); });
+      box.append(drop);
+    };
+    const addRow = () => {
+      const last = rows().at(-1);
+      const row = last.cloneNode(true);
+      $$('textarea, input', row).forEach((el) => { el.value = ''; });
+      $('[data-picked]', row).replaceChildren();
+      // Ý sau thường cùng deadline, mảng và người làm với ý trước.
+      $$('select, input[type=date]', last).forEach((el, i) => { $$('select, input[type=date]', row)[i].value = el.value; });
+      last.after(row);
+      refresh();
+      return row;
+    };
+    add.addEventListener('click', () => $('textarea', addRow()).focus());
+    lines.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-remove-row]')?.closest('[data-row]');
+      if (!row) return;
+      row.remove(); refresh();
+      form.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    lines.addEventListener('change', (e) => { if (e.target.type === 'file') showPicked(e.target); });
+    form.addEventListener('draft:drop', () => { rows().slice(1).forEach((row) => row.remove()); refresh(); });
+    // Bản nháp có mấy ý thì mở sẵn bấy nhiêu hàng, phần khôi phục bên dưới sẽ điền chữ vào.
+    const drafted = Object.keys(store.get('draft:' + form.dataset.draft) ?? {}).map((name) => Number(name.match(/^items\[(\d+)\]/)?.[1] ?? 0));
+    for (let i = Math.min(Math.max(0, ...drafted), Number(lines.dataset.max) - 1); i > 0; i--) addRow();
+  }
+
+  // ---- Ảnh đính kèm mở ngay trên trang ----
+  let viewer;
+  const zoom = (links, at) => {
+    if (!viewer) {
+      viewer = document.createElement('dialog');
+      viewer.className = 'viewer';
+      viewer.setAttribute('aria-label', 'Xem ảnh');
+      viewer.innerHTML = '<div class="viewer-bar"><span class="wrap"></span><a target="_blank">Mở ảnh gốc</a><button type="button" data-close>Đóng</button></div><button type="button" class="viewer-step" data-step="-1" aria-label="Ảnh trước">‹</button><img alt=""><button type="button" class="viewer-step" data-step="1" aria-label="Ảnh sau">›</button>';
+      viewer.addEventListener('click', (e) => {
+        const step = e.target.dataset.step;
+        if (step) viewer.go(Number(step)); else if (e.target === viewer || 'close' in e.target.dataset) viewer.close();
+      });
+      viewer.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') viewer.go(-1); if (e.key === 'ArrowRight') viewer.go(1); });
+      viewer.addEventListener('close', () => { $('img', viewer).removeAttribute('src'); });
+      document.body.append(viewer);
+    }
+    viewer.go = (step) => {
+      at = (at + step + links.length) % links.length;
+      const name = links[at].dataset.zoom;
+      $('img', viewer).src = links[at].href; $('img', viewer).alt = name;
+      $('a', viewer).href = links[at].href;
+      $('span', viewer).textContent = links.length > 1 ? `${at + 1}/${links.length} · ${name}` : name;
+      $$('[data-step]', viewer).forEach((b) => { b.hidden = links.length < 2; });
+    };
+    viewer.go(0);
+    viewer.showModal();
+  };
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[data-zoom]');
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const links = $$('a[data-zoom]', link.closest('[data-gallery]') ?? document);
+    zoom(links, links.indexOf(link));
+  });
+
   // ---- Bản nháp: giữ chữ đã gõ khi chuyển màn hình hoặc mất kết nối ----
-  const draftFields = (form) => $$('textarea[name], input[type=text][name]', form).filter((el) => !el.dataset.noDraft);
+  const draftFields = (form) => $$('textarea[name], input[type=text][name], input[type=date][name]', form).filter((el) => !el.dataset.noDraft);
   $$('form[data-draft]').forEach((form) => {
     const key = 'draft:' + form.dataset.draft;
     const saved = store.get(key);
@@ -24,7 +129,7 @@
         bar.innerHTML = '<span>Đã khôi phục bản nháp chưa gửi.</span>';
         const drop = document.createElement('button');
         drop.type = 'button'; drop.className = 'btn btn-sm btn-outline-secondary'; drop.textContent = 'Bỏ bản nháp';
-        drop.addEventListener('click', () => { store.del(key); draftFields(form).forEach((el) => { el.value = el.defaultValue; }); bar.remove(); });
+        drop.addEventListener('click', () => { store.del(key); draftFields(form).forEach((el) => { el.value = el.defaultValue; }); form.dispatchEvent(new Event('draft:drop')); bar.remove(); });
         bar.append(drop);
         ($('.modal-body', form) || form).prepend(bar);
       }
@@ -58,9 +163,14 @@
     box.scrollIntoView({ block: 'nearest' });
   };
   const submit = (form, button) => {
+    // PHP lặng lẽ bỏ tệp thứ 21 trở đi nên phải chặn trước khi gửi.
+    const files = $$('input[type=file]', form).flatMap((el) => [...el.files]);
+    if (files.length > 20 || files.reduce((sum, f) => sum + f.size, 0) > 50 * 1048576) {
+      showErrors(form, 'Mỗi lần lưu tối đa 20 tệp và 50 MB. Hãy bỏ bớt tệp, lưu xong thì thêm tiếp ở trang của ý.');
+      return;
+    }
     const data = new FormData(form, button || undefined);
     const buttons = $$('button[type=submit], button:not([type])', form);
-    const hasFiles = $$('input[type=file]', form).some((el) => el.files.length);
     const label = button?.textContent;
     buttons.forEach((b) => { b.disabled = true; });
     $('.form-errors', form)?.remove();
@@ -69,7 +179,7 @@
     xhr.setRequestHeader('Accept', 'application/json');
     xhr.setRequestHeader('X-Form', '1');
     if (button) button.textContent = 'Đang lưu…';
-    if (hasFiles && button) xhr.upload.addEventListener('progress', (e) => { if (e.lengthComputable) button.textContent = `Đang tải ${Math.round(e.loaded * 100 / e.total)}%`; });
+    if (files.length && button) xhr.upload.addEventListener('progress', (e) => { if (e.lengthComputable) button.textContent = `Đang tải ${Math.round(e.loaded * 100 / e.total)}%`; });
     const release = () => { buttons.forEach((b) => { b.disabled = false; }); if (button) button.textContent = label; };
     xhr.addEventListener('load', () => {
       let body = {};
@@ -99,138 +209,10 @@
     submit(form, e.submitter);
   });
 
-  // ---- Trường phụ thuộc: data-show="tên trường=giá trị1|giá trị2" ----
-  const toggles = $$('[data-show]');
-  const fieldValue = (form, name) => {
-    const els = $$(`[name="${name}"]`, form);
-    const box = els.find((el) => el.type === 'checkbox');
-    if (box) return box.checked ? '1' : '';
-    const radio = els.find((el) => el.type === 'radio');
-    if (radio) return els.find((el) => el.checked)?.value ?? '';
-    return els[0]?.selectedOptions?.[0]?.dataset.kind ?? els[0]?.value ?? '';
-  };
-  const applyToggles = () => toggles.forEach((el) => {
-    const [name, values] = el.dataset.show.split('=');
-    const show = values.split('|').includes(fieldValue(el.closest('form'), name));
-    el.hidden = !show;
-    $$('input, select, textarea', el).forEach((f) => { f.disabled = !show; });
-  });
-  document.addEventListener('change', applyToggles);
-
-  // ---- Chọn nhóm rồi chọn thành viên ----
-  $$('select[data-members]').forEach((select) => {
-    const form = select.closest('form');
-    const team = $(`[name="${select.dataset.members}"]`, form);
-    const options = $$('option[data-team]', select).map((o) => o.cloneNode(true));
-    const fill = () => {
-      const keep = select.value;
-      $$('option[data-team]', select).forEach((o) => o.remove());
-      const list = options.filter((o) => o.dataset.team === team.value);
-      list.forEach((o) => select.append(o.cloneNode(true)));
-      const preferred = team.selectedOptions[0]?.dataset.default;
-      select.value = list.some((o) => o.value === keep) ? keep : (list.some((o) => o.value === preferred) ? preferred : '');
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    team.addEventListener('change', fill);
-    fill();
-  });
-  $$('[data-recipient]').forEach((out) => {
-    const select = out.closest('form').querySelector('select[data-members]');
-    const show = () => { const o = select.selectedOptions[0]; out.textContent = o?.dataset.email ? `Thư giao việc sẽ gửi tới ${o.dataset.email}${o.dataset.verified ? '' : ' (email chưa xác minh, hãy bỏ chọn gửi email)'}` : ''; };
-    select.addEventListener('change', show); show();
-  });
-
-  // ---- Biểu mẫu tạo ticket ----
-  const create = $('#ticket-form');
-  if (create) {
-    const matrix = JSON.parse(create.dataset.matrix);
-    const sites = JSON.parse($('#site-data').textContent);
-    const site = $('[name=website_id]', create);
-    let touched = false;
-    const suggest = () => {
-      const p = matrix[create.elements.impact.value]?.[create.elements.urgency.value];
-      if (p && !touched) create.elements.priority.value = p;
-      $('#priority-hint').textContent = p ? `Gợi ý theo ảnh hưởng và độ khẩn: ${p}` + (create.elements.priority.value !== p ? '. Khác gợi ý thì cần ghi lý do.' : '') : '';
-    };
-    create.elements.priority.addEventListener('change', () => { touched = true; suggest(); });
-    ['impact', 'urgency'].forEach((n) => create.elements[n].addEventListener('change', suggest));
-    const setSite = () => {
-      const s = sites[site.value];
-      create.elements.customer_id.value = s?.customer_id ?? '';
-      $('#customer-name').textContent = s ? s.customer : 'Chọn website để điền khách hàng';
-      const fill = (name, rows, empty) => { const el = create.elements[name]; const keep = el.value; el.replaceChildren(new Option(empty, ''), ...rows.map((r) => new Option(r.label, r.id))); el.value = rows.some((r) => String(r.id) === keep) ? keep : ''; };
-      fill('contact_id', s?.contacts ?? [], 'Chưa có trong danh bạ');
-      fill('service_id', s?.services ?? [], 'Chưa xác định');
-      const from = create.elements.sender_email.value.toLowerCase();
-      const match = s?.contacts.find((c) => c.email === from);
-      if (match) create.elements.contact_id.value = match.id;
-      if (s?.team && !create.dataset.team) pickTeam(s.team);
-    };
-    const pickTeam = (id) => { const t = $('[name="assign[team_id]"]', create); if (t) { t.value = id; t.dispatchEvent(new Event('change')); } };
-    site.addEventListener('change', setSite);
-    create.elements.contact_id.addEventListener('change', () => {
-      const c = sites[site.value]?.contacts.find((x) => String(x.id) === create.elements.contact_id.value);
-      if (c && !create.elements.sender_email.value) { create.elements.sender_email.value = c.email; create.elements.sender_name.value ||= c.name ?? ''; }
-    });
-    create.elements.category_id.addEventListener('change', (e) => {
-      const o = e.target.selectedOptions[0];
-      if (o?.dataset.team) { create.dataset.team = '1'; pickTeam(o.dataset.team); }
-      $('#category-steps').textContent = o?.dataset.steps ? `Checklist sẽ được chép vào ticket: ${o.dataset.steps}` : '';
-    });
-    setSite(); suggest();
-  }
-  $$('[data-insert]').forEach((b) => b.addEventListener('click', () => {
-    const el = $(b.dataset.insert);
-    el.value = (el.value ? el.value + '\n\n' : '') + b.dataset.text;
-    el.dispatchEvent(new Event('input', { bubbles: true })); el.focus();
-  }));
-  $$('[data-add-row]').forEach((b) => b.addEventListener('click', () => {
-    const list = $(b.dataset.addRow);
-    const row = $('template', list).content.cloneNode(true);
-    const index = Date.now();
-    $$('[name]', row).forEach((el) => { el.name = el.name.replace('__i', index); });
-    list.append(row);
-    list.lastElementChild.querySelector('input')?.focus();
-  }));
-  document.addEventListener('click', (e) => { const b = e.target.closest('[data-remove-row]'); if (b) b.closest('[data-row]').remove(); });
-
-  // ---- Lọc nhanh trong danh sách chọn dài ----
-  $$('input[data-filter]').forEach((input) => {
-    const select = $(input.dataset.filter);
-    const all = [...select.options].map((o) => o.cloneNode(true));
-    input.addEventListener('input', () => {
-      const q = input.value.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').split('/')[0].trim();
-      const keep = select.value;
-      const found = all.filter((o) => !o.value || o.textContent.toLowerCase().includes(q));
-      select.replaceChildren(...found.map((o) => o.cloneNode(true)));
-      const real = found.filter((o) => o.value);
-      select.value = q && real.length === 1 ? real[0].value : (found.some((o) => o.value === keep) ? keep : '');
-      if (select.value !== keep) select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  });
-
-  // ---- Mẫu thư ----
-  const mail = $('#mail-form');
-  if (mail) {
-    const templates = JSON.parse($('#template-data').textContent);
-    $('#template').addEventListener('change', (e) => {
-      const t = templates.find((x) => x.code === e.target.value);
-      if (!t || (mail.elements.body.value.trim() && !window.confirm('Thay nội dung đang soạn bằng mẫu này?'))) return;
-      mail.elements.body.value = t.body;
-      mail.elements.kind.value = t.kind;
-      mail.elements.body.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    const left = () => {
-      const names = [...new Set([...mail.elements.body.value.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)].map((m) => m[1]))];
-      $('#unfilled').textContent = names.length ? `Còn ${names.length} chỗ cần điền: ${names.join(', ')}` : '';
-    };
-    mail.elements.body.addEventListener('input', left); left();
-  }
-
   // ---- Dán ảnh vào vùng soạn có ô tệp ----
   document.addEventListener('paste', (e) => {
     const form = e.target.closest?.('form');
-    const input = form && $('input[type=file][multiple]', form);
+    const input = form && $('input[type=file][multiple]', e.target.closest('[data-row]') ?? form);
     const images = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
     if (!input || !images.length) return;
     const dt = new DataTransfer();
@@ -240,31 +222,123 @@
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
-  // ---- Bộ đếm giờ và thông báo ----
-  const clocks = $$('[data-since]');
-  const tick = () => clocks.forEach((el) => {
-    const s = Math.max(0, Math.floor(Date.now() / 1000 - Number(el.dataset.since)));
-    el.textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
-  });
-  if (clocks.length) { tick(); setInterval(tick, 1000); }
-  const bell = $('[data-poll]');
-  if (bell) setInterval(async () => {
-    if (document.hidden) return;
-    try {
-      const r = await fetch(bell.dataset.poll, { headers: { Accept: 'application/json' } });
-      if (!r.ok) return;
-      const { unread } = await r.json();
-      const badge = $('.count', bell);
-      badge.textContent = unread; badge.hidden = !unread;
-    } catch { /* thử lại lần sau */ }
-  }, 45000);
+  // ---- Chọn là lưu hoặc lọc ngay ----
+  $$('select[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form.requestSubmit()));
 
-  // Mở đúng tab hoặc hộp thoại theo địa chỉ.
-  const open = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
-  if (open?.classList.contains('modal')) bootstrap.Modal.getOrCreateInstance(open).show();
-  $$('[data-bs-toggle=tab]').forEach((t) => {
-    if (t.dataset.bsTarget === location.hash) bootstrap.Tab.getOrCreateInstance(t).show();
-    t.addEventListener('shown.bs.tab', () => history.replaceState(null, '', t.dataset.bsTarget));
-  });
-  applyToggles();
+  // ---- Sao chép ----
+  $$('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
+    const source = $(button.dataset.copy);
+    const text = source.value ?? source.textContent;
+    const label = button.dataset.label ??= button.textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch {
+      // Trang chạy HTTP không có clipboard API: chọn sẵn chữ rồi dùng lệnh cũ.
+      const selection = window.getSelection();
+      if (source.select) source.select(); else { const range = document.createRange(); range.selectNodeContents(source); selection.removeAllRanges(); selection.addRange(range); }
+      ok = document.execCommand('copy');
+    }
+    button.textContent = ok ? 'Đã sao chép' : 'Hãy nhấn Ctrl+C';
+    setTimeout(() => { button.textContent = label; }, 2000);
+  }));
+
+  // ---- Tin gửi dev: soạn lại khi đổi lựa chọn ----
+  const report = $('#report-form');
+  if (report) {
+    const out = $('#report-text');
+    const buttons = $$('.sticky button', report);
+    let turn = 0;
+    report.addEventListener('change', async (e) => {
+      if (e.target.name !== 'ids[]') return;
+      const mine = ++turn;
+      buttons.forEach((b) => { b.disabled = true; });
+      try {
+        const r = await fetch(report.dataset.textUrl, { method: 'POST', body: new FormData(report), headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error();
+        const { text } = await r.json();
+        if (mine === turn) out.value = text;
+      } catch { if (mine === turn) showErrors(report, 'Chưa soạn lại được tin. Hãy tải lại trang.'); }
+      if (mine === turn) buttons.forEach((b) => { b.disabled = false; });
+    });
+  }
+
+  // ---- Tài khoản truy cập: chỉ tải về khi bấm xem ----
+  $$('form[data-reveal]').forEach((form) => form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const box = $(form.dataset.reveal);
+    const button = $('button', form);
+    if (!box.hidden) { box.hidden = true; $('pre', box).textContent = ''; button.textContent = 'Hiện tài khoản'; return; }
+    try {
+      const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      if (r.status === 403 || r.status === 419) { location.reload(); return; }
+      if (!r.ok) throw new Error();
+      $('pre', box).textContent = (await r.json()).accounts;
+      box.hidden = false; button.textContent = 'Ẩn tài khoản';
+    } catch { button.textContent = 'Chưa tải được, bấm lại'; }
+  }));
+
+  // ---- Thêm yêu cầu: nhận ra khách từ link hoặc tên, rồi lấy dev của khách ----
+  const pick = $('#customer-pick');
+  if (pick) {
+    const form = pick.closest('form');
+    const input = form.elements.customer;
+    const nameInput = form.elements.customer_name;
+    const found = $('#customer-found');
+    const fresh = $('#customer-new');
+    let last = null;
+    let turn = 0;
+    const setDevs = (devs) => $$('select[data-people]', form).forEach((people) => {
+      const keep = people.value;
+      $('optgroup[label="Dev của khách"]', people)?.remove();
+      if (devs.length) {
+        const group = document.createElement('optgroup');
+        group.label = 'Dev của khách';
+        group.append(...devs.map((name) => new Option(name, name)));
+        people.options[0].after(group);
+      }
+      const names = [...people.options].map((o) => o.value);
+      // Giữ người đã chọn nếu vẫn hợp lệ, nếu không thì lấy dev đầu tiên của khách.
+      people.value = keep && names.includes(keep) ? keep : (devs[0] ?? '');
+    });
+    const reset = () => { found.hidden = true; fresh.hidden = true; nameInput.required = false; nameInput.disabled = true; };
+    const look = async () => {
+      const q = input.value.trim();
+      if (q === last) return;
+      last = q;
+      const mine = ++turn;
+      reset();
+      if (!q) { setDevs([]); return; }
+      try {
+        const r = await fetch(`${pick.dataset.lookup}?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error();
+        const { domain, customer } = await r.json();
+        if (mine !== turn) return;
+        setDevs(customer?.devs ?? []);
+        if (customer) {
+          const name = document.createElement('strong');
+          name.textContent = customer.name;
+          const roles = [['PM', customer.pm], ['Account', customer.account], ['Dev', customer.devs.join(', ')]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
+          found.replaceChildren('Khách: ', name, roles ? ` · ${roles}` : '');
+          if (!customer.devs.length) {
+            const link = document.createElement('a');
+            link.href = customer.url; link.textContent = 'Thêm dev cho khách này';
+            found.append(' · ', link);
+          }
+          found.hidden = false;
+        } else if (domain) {
+          fresh.hidden = false; nameInput.disabled = false; nameInput.required = true;
+          $('#customer-full').href = `${pick.dataset.create}?ticket=1&website=${encodeURIComponent(domain)}`;
+        } else {
+          const link = document.createElement('a');
+          link.href = `${pick.dataset.create}?ticket=1&name=${encodeURIComponent(q)}`; link.textContent = 'Nhập luôn website, PM, Account, Dev';
+          found.replaceChildren('Khách mới, sẽ được tạo khi lưu. ', link);
+          found.hidden = false;
+        }
+      } catch { if (mine === turn) { last = null; nameInput.disabled = false; } }
+    };
+    let wait;
+    input.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(look, 350); });
+    input.addEventListener('change', look);
+    reset();
+    look();
+  }
 })();

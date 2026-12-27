@@ -1,60 +1,51 @@
 # Hướng dẫn sử dụng
 
-Mọi giờ hiển thị và nhập theo giờ Việt Nam. Nút chỉ hiện khi bạn có quyền và ticket đang ở đúng bước. Khi báo “ticket vừa được người khác cập nhật”, tải lại trang, chữ bạn đã gõ được giữ làm bản nháp trên máy đó. Tệp đã chọn thì phải chọn lại.
+Chỉ team Support có tài khoản đăng nhập. Dev mở phiếu bằng link và mã 6 số chung. Mọi giờ hiển thị theo giờ Việt Nam.
 
-## Các bước của ticket
+## Một yêu cầu đi qua các bước nào
 
-| Bước | Ai làm tiếp | Lệnh chính |
+| Trạng thái | Ý nghĩa | Ai đổi |
 |---|---|---|
-| Mới | Support | Giao việc |
-| Chờ nhận | Người được giao | Nhận việc hoặc Trả lại |
-| Đã nhận | Người xử lý | Bắt đầu |
-| Đang xử lý | Người xử lý | Chuyển kiểm thử, Đặt chờ |
-| Đang chờ | Người đặt chờ và Support | Tiếp tục khi đã đủ thông tin |
-| Đang kiểm thử | Người kiểm thử | Ghi kết quả kiểm, rồi Xác nhận đạt hoặc Trả sửa |
-| Chờ Support phản hồi | Support | Gửi kết quả |
-| Chờ khách xác nhận | Support | Đóng ticket hoặc Mở lại |
+| Mới | Vừa ghi lại từ email, điện thoại, Zalo | Support |
+| Đã gửi dev | Đã nằm trong tin tổng hợp gửi dev | Support, nút Đánh dấu đã gửi dev |
+| Đang làm, Đang chờ | Dev đang xử lý, hoặc chờ khách, chờ quyền | Support |
+| Dev đã xong | Dev đã bấm Done, cần báo lại khách | Dev |
+| Đã phản hồi khách | Support đã trả lời khách | Support |
+| Đã hủy | Không làm nữa. Dev không thấy ý này | Support |
 
-## Support
+## Support làm hằng ngày
 
-1. **Ghi nhận thư.** Vào Hộp thư, bấm Ghi nhận thư đến, chép nội dung và ghi đúng giờ hộp thư nhận. Chưa rõ website thì để trống, thư nằm ở Cần xác minh cho tới khi bạn chọn.
-2. **Tạo ticket** từ thư. Chọn website, khách hàng tự điền. Thư có nhiều yêu cầu thì thêm từng hạng mục và giữ số thứ tự của khách.
-3. **Giao việc.** Chọn nhóm và người. Một lần bấm sẽ tạo lượt giao, thông báo và email nội bộ. Thư này không gửi cho khách.
-4. **Trả lời khách.** Bấm Phản hồi, chọn mẫu, điền các chỗ `{{...}}` còn trống, Xem trước, kiểm tra người nhận rồi Xác nhận gửi. Nếu đã gửi từ hộp thư, đánh dấu “chỉ ghi nhận” để không gửi lần hai.
-5. **Gửi kết quả.** Chọn loại thư Kết quả xử lý. Chỉ khi máy chủ thư chấp nhận, ticket mới sang Chờ khách xác nhận.
-6. **Khách trả lời.** Ghi nhận thư, gắn vào ticket và chọn loại thư. Thư bổ sung hoặc báo còn lỗi phải được đánh dấu đã xử lý trước khi đóng.
-7. **Đóng.** Khung Điều kiện đóng cho biết còn thiếu gì. Khách im lặng thì lập phiếu duyệt “Đóng không có xác nhận” để trưởng nhóm quyết định.
-8. **Mở lại** khi cùng vấn đề còn hoặc tái diễn. Yêu cầu mới thì tạo ticket mới.
+1. **Ghi yêu cầu.** Bấm Thêm yêu cầu, dán link bất kỳ trên website của khách, kể cả trang con. Hệ thống hiện tên khách và chọn sẵn dev của khách, đổi được sang dev khác hoặc người trong team Support. Không có link thì gõ tên khách. Mỗi ý là một hàng ngang như bảng tính, khách gửi nhiều ý thì bấm + Thêm ý, hàng mới giữ deadline, mảng và người làm của hàng trên. Ảnh chụp Zalo dán thẳng bằng Ctrl+V vào ô của ý nào thì ảnh vào ý đó. Số thứ tự, ngày gửi và trạng thái Mới được đặt tự động. Kỹ thuật note và ghi chú ngắn khi gửi dev nhập ở trang chi tiết của ý.
+   **Khách mới:** link chưa có trong hệ thống thì nhập tên khách ngay tại chỗ, hoặc bấm Nhập luôn PM, Account, Dev, tài khoản truy cập. Lưu khách xong sẽ quay lại yêu cầu đang viết dở, riêng ảnh đã chọn thì phải chọn lại.
+2. **Gửi dev.** Vào Gửi dev, bỏ chọn ý chưa muốn gửi, bấm Sao chép tin rồi dán vào nhóm chat. Sau đó bấm Đánh dấu đã gửi dev. Tin được chia theo mảng A, D, E, F, mỗi dòng gồm khách, link, người làm, deadline gần nhất và số ý. Tên người trong tin là chữ thường, muốn báo cho họ thì gõ lại @ trong Google Chat.
+3. **Phản hồi khách.** Khi dev bấm Done, yêu cầu hiện ở Phản hồi khách. Kiểm tra lại, chép tin mẫu gửi khách, rồi bấm Đã phản hồi khách. Chưa đạt thì ghi lý do và bấm Trả lại dev.
+4. **Nhắc hạn.** Thêm hạn bảo trì, hosting, domain, SSL cho từng khách. Tới lúc cần nhắc, số đếm hiện cạnh Nhắc hạn trên menu và có thư gửi cho team. Gia hạn xong thì kiểm tra ngày mới rồi bấm Đã gia hạn.
 
-**Thư gửi lỗi.** Mở thư trong tab Trao đổi. “Gửi lỗi” là chưa gửi được, có thể gửi lại. “Chưa rõ kết quả” là mất kết nối giữa chừng: tìm trong hộp thư đã gửi trước, rồi chọn đã gửi hoặc chưa gửi. Hệ thống không tự gửi lại loại này.
+## Link và mã cho dev
 
-**Cuối ca**, xem Tổng quan: Chưa giao, Chưa nhận, Khách vừa trả lời, Sắp trễ, Gửi thư lỗi, Chờ đến hẹn.
+- Mỗi khách có một link riêng. Mọi link dùng chung một mã 6 số, xem ở trang Gửi dev.
+- Bất kỳ ai trong team Support cũng đổi được mã. Đổi xong, mọi dev phải nhập mã mới. Nên đổi khi có người nghỉ việc hoặc rời nhóm chat.
+- Nhập sai 5 lần trên một trình duyệt thì phải chờ 15 phút.
+- Link bị gửi nhầm thì vào trang khách, bấm Đổi link. Link cũ ngừng hoạt động ngay.
+- Dev thấy: PM, Account, Dev của khách, nội dung, ảnh, support note, kỹ thuật note, deadline, người làm và tài khoản truy cập. Dev không thấy: ghi chú nội bộ, số điện thoại và email của khách.
 
-## Người xử lý
+## Tài khoản CMS, hosting của khách
 
-1. Mở Việc của tôi, vào ticket rồi Nhận việc. Không đúng việc thì Trả lại kèm lý do.
-2. Bấm Bắt đầu và bấm giờ. Mỗi người chỉ có một bộ đếm chạy. Quên bấm thì dùng Nhập bù trong tab Giờ làm.
-3. Làm theo checklist của hạng mục. Bước không phù hợp thì ghi không áp dụng kèm lý do để Support hoặc trưởng nhóm duyệt.
-4. Ghi mọi lần triển khai ở tab Duyệt và thay đổi. Thay đổi rủi ro cao phải có bản sao lưu và cách hoàn tác.
-5. Cần nhóm khác thì bấm Đề nghị chuyển nhóm, ghi điều đã kiểm tra. Support là người chuyển.
-6. Chuyển kiểm thử: ghi đã đổi gì, cách kiểm và chọn người kiểm.
+Nhập ở trang khách, mục Tài khoản. Nội dung được mã hóa khi lưu, chỉ gửi xuống trình duyệt khi có người bấm xem, và mỗi lần xem được ghi vào nhật ký. Dev xem qua link thì nhật ký chỉ có địa chỉ IP, vì mã là mã chung.
 
-Không dán mật khẩu vào ticket. Hệ thống che các đoạn nghi là bí mật nhưng không bắt được mọi trường hợp.
+Hãy để mật khẩu ở mục này. Support note cũng được mã hóa khi lưu, nhưng hiện ngay khi mở phiếu.
 
-## Người kiểm thử
+## Dev
 
-Ghi kết quả từng hạng mục với môi trường, kết quả thực tế và bằng chứng. Ticket lỗi trên production phải được kiểm trên production, đạt trên staging chưa đủ. Mọi hạng mục bắt buộc đạt thì Xác nhận đạt. Chưa đạt thì Trả sửa kèm bước tái hiện. Có bản triển khai mới thì kết quả cũ hết hiệu lực và phải kiểm lại.
+Mở link, nhập mã 6 số, bấm Hiện tài khoản khi cần. Làm xong một ý thì kiểm tra tên của mình, ghi chú nếu có, rồi bấm Done. Bấm nhầm thì chọn Chưa xong, mở lại, trước khi Support phản hồi khách. Ý đã Done được xếp xuống cuối. Bấm vào ảnh để xem to ngay trên trang.
 
-## Trưởng nhóm, PM
+## Quản trị
 
-- Tổng quan có bảng tải theo người và các việc quá hạn. Báo cáo có khối lượng, SLA, giờ công, thời gian chờ và chất lượng.
-- Duyệt nội bộ ở tab Duyệt và thay đổi, bấm Ghi quyết định. Báo giá phải có quyết định của khách. Đổi giá hoặc phạm vi thì Lập bản mới và xin duyệt lại.
-- Duyệt phút tính phí ở tab Giờ làm.
+Người có quyền quản trị thấy thêm trang Cài đặt: tài khoản team Support, email nhận nhắc hạn, câu mở đầu tin gửi dev, danh sách mảng và nhật ký.
 
-## Quản trị viên
+**Dọn ảnh.** Chỉ xóa ảnh tải lên quá 10 ngày, của yêu cầu đã phản hồi khách hoặc đã hủy. Ảnh của yêu cầu đang mở và các tệp PDF, Word, Excel luôn được giữ. Có hai cách:
 
-- **Tài khoản:** tạo người dùng, vai trò, nhóm, phạm vi khách và hạn quyền. Quản trị viên không mặc nhiên xem được ticket.
-- **SLA và lịch làm:** đặt ca, ngày nghỉ, ngày làm bù. Chính sách mới ở trạng thái chờ duyệt, duyệt xong mới áp dụng cho ticket tạo sau đó. Gắn chính sách cho khách hoặc dịch vụ trong hồ sơ của họ.
-- **Danh mục và mẫu:** sửa checklist và mẫu thư tạo phiên bản mới, ticket cũ giữ nguyên.
-- **Tình trạng hệ thống:** xem hằng ngày. Có dòng “Cần xem” thì chuyển IT.
-- **Nhật ký:** đăng nhập, đổi quyền, tải tệp, xuất báo cáo.
+- Thủ công: bấm nút Dọn ảnh ở trang Cài đặt, nơi có tổng dung lượng ảnh.
+- Tự động: sau 30 ngày kể từ lần dọn gần nhất. Dọn thủ công thì đếm lại từ ngày đó.
+
+Ảnh đã xóa chỉ còn trong bản sao lưu, nếu có.

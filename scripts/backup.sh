@@ -19,7 +19,10 @@ files="$(php scripts/db-client.php files)"
 mkdir -p "$work/ticket-$stamp"
 
 # Chụp dữ liệu trước, tệp sau: tệp chỉ được thêm mới nên mọi tệp mà dữ liệu nhắc tới đều có trong gói.
-mysqldump --defaults-extra-file="$work/my.cnf" --single-transaction --quick --routines --triggers --no-tablespaces --set-gtid-purged=OFF "$name" \
+# Tùy chọn này chỉ có ở MySQL, MariaDB báo lỗi nếu truyền vào.
+gtid=()
+if mysqldump --help 2> /dev/null | grep -q set-gtid-purged; then gtid=(--set-gtid-purged=OFF); fi
+mysqldump --defaults-extra-file="$work/my.cnf" --single-transaction --quick --routines --triggers --no-tablespaces "${gtid[@]}" "$name" \
     | gzip > "$work/ticket-$stamp/database.sql.gz"
 mkdir -p "$files/attachments"
 tar -C "$files" -czf "$work/ticket-$stamp/attachments.tar.gz" attachments
@@ -31,5 +34,4 @@ mv "$dest/.ticket-$stamp.partial" "$dest/ticket-$stamp.tar"
 if [ "$keep" -gt 0 ]; then
     find "$dest" -maxdepth 1 -type f -name 'ticket-????????T??????Z.tar' -mtime "+$keep" -delete
 fi
-php artisan ticket:heartbeat backup
 echo "$dest/ticket-$stamp.tar"

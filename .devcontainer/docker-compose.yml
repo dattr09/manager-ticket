@@ -1,0 +1,28 @@
+# Chỉ dành cho bản dùng thử. Không dùng cấu hình này cho staging hoặc production.
+services:
+  app:
+    build:
+      context: .
+    command: sleep infinity
+    # Không dùng network_mode: service:db. Khi container này không có mạng riêng,
+    # địa chỉ chuyển tiếp của Codespaces báo 502 dù website đang chạy.
+    environment:
+      DEMO_DB_HOST: db
+    volumes:
+      - ../..:/workspaces:cached
+
+  # Không khai báo ports: chỉ container app nối được tới MySQL.
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ticket_canhcam
+      MYSQL_USER: ticket
+      MYSQL_PASSWORD: ticket
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:

@@ -95,7 +95,9 @@ class AuthController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
         if (User::active()->where('email', strtolower($request->input('email')))->exists()) {
-            Password::sendResetLink(['email' => strtolower($request->input('email'))]);
+            // Gửi sau khi đã trả lời, để thời gian phản hồi không lộ email nào có tài khoản.
+            $email = strtolower($request->input('email'));
+            defer(fn () => rescue(fn () => Password::sendResetLink(['email' => $email])));
         }
 
         return back()->with('success', 'Nếu email có trong hệ thống, bạn sẽ nhận được liên kết đặt mật khẩu trong vài phút.');
@@ -110,8 +112,7 @@ class AuthController extends Controller
     {
         $data = $request->validate(['token' => ['required'], 'email' => ['required', 'email'], 'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()]]);
         $status = Password::reset($data, function (User $user, string $password) {
-            // Mở được liên kết nghĩa là người này đọc được hộp thư, nên email được coi là đã xác minh.
-            $user->forceFill(['password' => $password, 'must_change_password' => false, 'email_verified_at' => $user->email_verified_at ?? now()])->save();
+            $user->forceFill(['password' => $password, 'must_change_password' => false])->save();
             $user->revokeSessions();
             Audit::log('password_reset', $user, [], $user->id);
         });
@@ -136,6 +137,6 @@ class AuthController extends Controller
         $user->forceFill(['last_login_at' => now()])->save();
         Audit::log('login', $user);
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route('tickets.index'));
     }
 }

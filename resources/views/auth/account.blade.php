@@ -17,7 +17,7 @@
             @if($user->mfa_confirmed_at)
                 @unless($user->needsMfa())
                     <form method="post" action="{{ route('account.mfa.disable') }}" class="d-grid gap-3">@csrf<x-f name="current_password" label="Mật khẩu hiện tại" type="password" required /><div><button class="btn btn-outline-secondary">Tắt xác thực hai lớp</button></div></form>
-                @else <p class="mb-0">Vai trò của bạn bắt buộc bật. Đổi điện thoại thì nhờ quản trị viên khác đặt lại.</p> @endunless
+                @else <p class="mb-0">Hệ thống bắt buộc bật. Đổi điện thoại thì nhờ quản trị viên khác đặt lại.</p> @endunless
             @elseif($qr)
                 <p>Quét mã bằng Google Authenticator, Microsoft Authenticator hoặc ứng dụng tương tự, rồi nhập mã 6 số.</p>
                 <img src="{{ $qr }}" width="200" height="200" alt="Mã QR thiết lập xác thực hai lớp">

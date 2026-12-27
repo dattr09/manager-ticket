@@ -25,7 +25,7 @@ class Audit
     /** Ghi trường cũ và mới của bản ghi vừa lưu. */
     public static function changes(string $action, Model $model): void
     {
-        $changes = array_diff_key($model->getChanges(), array_flip(['updated_at', 'password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes']));
+        $changes = array_diff_key($model->getChanges(), array_flip(['updated_at', 'password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes', 'accounts', 'share_token']));
         self::log($action, $model, $model->wasRecentlyCreated ? ['new' => true] : ['changes' => $changes]);
     }
 }

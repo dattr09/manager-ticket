@@ -1,7 +1,18 @@
 <x-layout title="Khách hàng">
-    <div class="page-head"><h1>Khách hàng</h1>@if(auth()->user()->allows('directory.manage'))<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#new-customer">Thêm khách hàng</button>@endif</div>
-    <form class="mb-3 d-flex gap-2"><input class="form-control w-auto flex-grow-1" type="search" name="q" value="{{ $q }}" placeholder="Tên, mã, tên miền, email" aria-label="Tìm khách hàng"><button class="btn btn-outline-secondary">Tìm</button></form>
-    <section class="sheet rows">@forelse($customers as $c)<div class="d-flex flex-wrap justify-content-between gap-2"><div class="wrap"><a class="fw-semibold text-reset" href="{{ route('customers.show', $c) }}">{{ $c->name }}</a> <span class="text-secondary">{{ $c->code }}</span>@unless($c->is_active) <span class="st st-off">Ngừng</span>@endunless<div>@foreach($c->websites as $w)<a class="me-3" href="{{ route('websites.show', $w) }}">{{ $w->domain }}</a>@endforeach</div></div><span class="text-secondary">{{ $c->supportOwner?->name }}</span></div>@empty<div>Không có khách hàng nào trong phạm vi của bạn.</div>@endforelse</section>
+    <div class="page-head"><h1>Khách hàng</h1><a class="btn btn-outline-secondary" href="{{ route('customers.create') }}">Thêm khách</a></div>
+    <section class="sheet">
+        <form class="in border-bottom d-flex gap-2" action="{{ route('customers.index') }}"><input class="form-control find-box" type="search" name="q" value="{{ $q }}" placeholder="Tên, website, điện thoại" aria-label="Tìm khách"><button class="btn btn-outline-secondary">Tìm</button></form>
+        @if($customers->isEmpty())<p class="in mb-0">{{ $q === '' ? 'Chưa có khách nào. Khách cũng được tạo tự động khi bạn thêm yêu cầu.' : 'Không tìm thấy khách nào.' }}</p>
+        @else
+        <table class="table tickets"><thead><tr><th>Khách</th><th>Liên hệ</th><th>Yêu cầu đang mở</th><th>Hạn gần nhất</th></tr></thead><tbody>
+        @foreach($customers as $c)
+            @php($next = $c->renewals->first())
+            <tr><td><a class="fw-semibold" href="{{ route('customers.show', $c) }}">{{ $c->name }}</a>@unless($c->is_active) <span class="st st-off">Ngừng</span>@endunless @if($c->website_url)<div class="small wrap"><x-link :url="$c->website_url" /></div>@endif</td>
+            <td>{{ $c->contact_name }}<div class="small text-secondary">{{ $c->phone }}</div></td>
+            <td class="num">{{ $c->open_count }}<span class="d-md-none"> yêu cầu đang mở</span></td>
+            <td>@if($next)<span class="st st-{{ $next->tone() }}">{{ label('renewal_kinds', $next->kind) }}: {{ mb_strtolower($next->dueText()) }}</span>@else<span class="text-secondary">—</span>@endif</td></tr>
+        @endforeach</tbody></table>
+        @endif
+    </section>
     <div class="mt-3">{{ $customers->links() }}</div>
-    @if(auth()->user()->allows('directory.manage'))<x-modal id="new-customer" title="Thêm khách hàng" :action="route('customers.store')"><x-f col="col-md-4" name="code" label="Mã" required /><x-f col="col-md-8" name="name" label="Tên" required /><x-f col="col-md-6" name="support_owner_id" label="Đầu mối Support" type="select" empty="Chưa chọn" :value="auth()->id()" :options="$owners->pluck('name', 'id')" /><input type="hidden" name="is_active" value="1"></x-modal>@endif
 </x-layout>

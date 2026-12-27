@@ -3,17 +3,16 @@
 namespace App\Services;
 
 use App\Exceptions\BusinessException;
-use App\Jobs\ScanAttachment;
 use App\Models\Attachment;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use ZipArchive;
 
-/** Kho tệp riêng ngoài thư mục công khai. Tệp chỉ dùng được khi scan_state là clean. */
+/** Kho tệp riêng ngoài thư mục công khai. */
 class AttachmentStore
 {
     public function store(UploadedFile $file, User $user, array $attributes): Attachment
@@ -31,14 +30,8 @@ class AttachmentStore
             'mime' => config("ticketing.attachments.types.$extension")[0],
             'size' => $file->getSize(),
             'sha256' => hash_file('sha256', $file->getRealPath()),
-            'scan_state' => config('ticketing.attachments.scanner') === 'signature' ? 'clean' : 'pending',
-            'scan_detail' => 'Đã kiểm tra định dạng',
-            'scope' => 'internal',
             'uploaded_by' => $user->id,
         ]);
-        if ($attachment->scan_state === 'pending') {
-            ScanAttachment::dispatch($attachment->id)->afterCommit();
-        }
         // Giao dịch bị hoàn tác thì không để lại tệp mồ côi.
         DB::connection()->afterRollBack(fn () => Storage::disk('local')->delete("attachments/$key"));
 
@@ -50,15 +43,20 @@ class AttachmentStore
         return Storage::disk('local')->path('attachments/'.$attachment->storage_key);
     }
 
-    public function scan(Attachment $attachment): void
+    /** Ảnh mở ngay trong trang, tệp khác tải về. */
+    public function respond(Attachment $attachment): BinaryFileResponse
     {
-        $result = Process::timeout(120)->run([config('ticketing.attachments.clamav_binary'), '--no-summary', '--fdpass', $this->path($attachment)]);
-        // 0 là sạch, 1 là có mã độc, còn lại là lỗi bộ quét nên giữ tệp ở trạng thái chờ.
-        match ($result->exitCode()) {
-            0 => $attachment->update(['scan_state' => 'clean', 'scan_detail' => 'ClamAV: sạch']),
-            1 => $attachment->update(['scan_state' => 'blocked', 'scan_detail' => 'ClamAV: phát hiện mã độc']),
-            default => throw new \RuntimeException('ClamAV lỗi: mã '.$result->exitCode()),
-        };
+        $headers = ['Content-Type' => $attachment->mime, 'Content-Security-Policy' => "default-src 'none'; sandbox", 'Cache-Control' => 'private, no-store'];
+
+        return $attachment->isImage()
+            ? response()->file($this->path($attachment), $headers)
+            : response()->download($this->path($attachment), $attachment->original_name, $headers);
+    }
+
+    public function delete(Attachment $attachment): void
+    {
+        $attachment->delete();
+        Storage::disk('local')->delete('attachments/'.$attachment->storage_key);
     }
 
     private function matchesType(string $path, string $extension): bool
