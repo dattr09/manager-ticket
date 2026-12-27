@@ -40,13 +40,29 @@ class TicketTest extends SupportTestCase
     {
         $this->support()->post('/tickets', $this->ticketInput())->assertRedirect();
         $customer = $this->customer('Khách Mới');
-        $this->support()->post('/tickets', $this->ticketInput(['customer' => ' khách mới ', 'content' => 'Ý hai', 'next' => 1]))
-            ->assertRedirect(route('tickets.create', ['after' => Ticket::latest('id')->first()->id]));
-        $this->assertSame([1, 2], $customer->tickets()->orderBy('number')->pluck('number')->all());
-        $this->get(route('tickets.create', ['after' => Ticket::latest('id')->first()->id]))->assertSee('value="Khách Mới"', false);
+        $this->support()->post('/tickets', $this->ticketInput(['customer' => ' khách mới ', 'items' => [['content' => 'Ý hai', 'deadline' => '2027-01-05', 'effort' => '2h'], ['content' => 'Ý ba', 'assignee' => 'Support demo', 'files' => [UploadedFile::fake()->image('ba.png')]]]]))
+            ->assertRedirect(route('customers.show', $customer))->assertSessionHas('success', 'Đã lưu ý 2, 3 của Khách Mới.');
+        $this->assertSame([1, 2, 3], $customer->tickets()->orderBy('number')->pluck('number')->all());
+        $this->assertSame('ba.png', $customer->tickets()->where('number', 3)->first()->files()->sole()->original_name);
+        $this->get(route('tickets.create', ['customer' => $customer->id]))->assertSee('value="Khách Mới"', false);
         // Tên khác dấu là khách khác.
         $this->support()->post('/tickets', $this->ticketInput(['customer' => 'Khach Moi']));
         $this->assertSame(2, Customer::whereIn('name', ['Khách Mới'])->count());
+    }
+
+    public function test_one_bad_item_saves_nothing_and_names_the_line(): void
+    {
+        $before = Ticket::count();
+        $this->support()->post('/tickets', $this->ticketInput(['items' => [['content' => 'Đúng'], ['content' => '', 'error_url' => 'javascript:alert(1)']]]))
+            ->assertSessionHasErrors(['items.1.content' => 'Hãy nhập nội dung yêu cầu ở dòng 2.', 'items.1.error_url']);
+        $this->support()->post('/tickets', $this->ticketInput(['items' => []]))->assertSessionHasErrors('items');
+        $this->assertSame([$before, 0], [Ticket::count(), Customer::where('name', 'Khách Mới')->count()]);
+    }
+
+    public function test_menu_state_is_remembered(): void
+    {
+        $this->support()->get('/')->assertSee('class="shell"', false)->assertSee('/assets/bootstrap.min.css?v=', false);
+        $this->support()->withUnencryptedCookie('menu', 'mini')->get('/')->assertSee('class="shell mini"', false);
     }
 
     public function test_status_change_keeps_history_and_dates(): void

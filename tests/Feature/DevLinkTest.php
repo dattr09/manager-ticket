@@ -77,12 +77,13 @@ class DevLinkTest extends SupportTestCase
 
         $this->post($this->url, ['access_code' => '123456']);
         $this->post("{$this->url}/y/1/done", ['dev_name' => ''])->assertSessionHasErrors('dev_name');
-        $this->post("{$this->url}/y/1/done", ['dev_name' => 'An', 'done_note' => 'Đã nối CRM'])->assertRedirect("{$this->url}#y1");
+        $this->post("{$this->url}/y/1/done", ['dev_name' => 'An', 'done_note' => 'Đã nối CRM'])->assertRedirect($this->url);
         $ticket->refresh();
         $this->assertSame(['dev_done', 'An'], [$ticket->status, $ticket->dev_done_by]);
         $this->assertStringEndsWith('28/12 Đã nối CRM', $ticket->dev_note);
         $this->assertSame('An bấm Done: Đã nối CRM', $ticket->logs()->latest('id')->first()->body);
-        $this->get($this->url)->assertSee('An báo xong');
+        // Ý đã xong nằm dưới ý còn phải làm.
+        $this->get($this->url)->assertSee('An báo xong')->assertSeeInOrder(['id="y2"', 'Đã báo xong (2)', 'id="y1"', 'id="y4"'], false);
 
         $this->support()->get('/replies')->assertOk()->assertSee('Trường học Mẫu')->assertSee('An báo xong');
         $this->support()->post('/replies', ['ids' => [$ticket->id], 'to' => 'doing', 'reason' => 'Form còn lỗi']);

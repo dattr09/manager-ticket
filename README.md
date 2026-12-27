@@ -77,6 +77,8 @@ server {
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         fastcgi_pass unix:/run/php/php8.3-fpm.sock;
     }
+    # CSS, JS đều gọi kèm ?v= theo phiên bản nên trình duyệt giữ lâu được.
+    location ~ ^/(assets/|favicon\.svg$) { expires 1y; gzip on; gzip_types text/css application/javascript image/svg+xml; }
     location ~ \.php$ { return 404; }
     location ~ /\. { deny all; }
 }
@@ -86,7 +88,7 @@ Trong PHP đặt `upload_max_filesize=10M`, `post_max_size=55M`, `max_file_uploa
 
 ### Cron
 
-Cron của người dùng chạy web, dùng để gửi thư nhắc hạn trong khoảng 8:00 đến 17:30:
+Cron của người dùng chạy web, dùng để gửi thư nhắc hạn trong khoảng 8:00 đến 17:30 và mỗi giờ dọn ảnh cũ (`ticket:clean-images`, số ngày đặt ở `config/ticketing.php`, mục `image_days`):
 
 ```cron
 * * * * * cd /var/www/ticket && php artisan schedule:run >> /dev/null 2>&1

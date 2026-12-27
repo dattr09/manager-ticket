@@ -12,7 +12,12 @@ return [
         'paused' => (bool) env('TICKET_OUTBOUND_PAUSED', false),
     ],
 
+    // Số ý ghi được trong một lần thêm yêu cầu.
+    'max_items' => 20,
+
     'attachments' => [
+        // Ảnh cũ hơn số ngày này của yêu cầu đã phản hồi khách hoặc đã hủy được dọn tự động.
+        'image_days' => 30,
         'max_files' => 5,
         'max_kb' => 10 * 1024,
         'types' => [

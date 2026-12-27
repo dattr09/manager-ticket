@@ -44,5 +44,8 @@ return [
         'files' => 'tệp', 'files.*' => 'tệp', 'ids' => 'yêu cầu', 'kind' => 'loại', 'label' => 'thông tin', 'name' => 'tên', 'note' => 'ghi chú', 'notes' => 'ghi chú', 'password' => 'mật khẩu', 'phone' => 'điện thoại / Zalo', 'received_on' => 'ngày gửi',
         'remind_days' => 'số ngày nhắc trước', 'reminder_emails' => 'email nhận nhắc hạn', 'report_greeting' => 'câu mở đầu', 'report_note' => 'ghi chú ngắn', 'source' => 'nguồn', 'status' => 'trạng thái', 'support_note' => 'support note',
         'dev_name' => 'tên của bạn', 'done_note' => 'ghi chú', 'reason' => 'lý do', 'temporary_password' => 'mật khẩu tạm', 'website_url' => 'website',
+        // Thêm yêu cầu: mỗi ý một dòng.
+        'items' => 'yêu cầu', 'items.*.content' => 'nội dung yêu cầu ở dòng :position', 'items.*.deadline' => 'deadline ở dòng :position', 'items.*.error_url' => 'link xem lỗi ở dòng :position', 'items.*.dev_group_id' => 'mảng ở dòng :position', 'items.*.assignee' => 'người thực hiện ở dòng :position', 'items.*.effort' => 'số giờ ở dòng :position', 'items.*.support_note' => 'support note ở dòng :position', 'items.*.files' => 'tệp ở dòng :position', 'items.*.files.*' => 'tệp ở dòng :position',
+        'older_than' => 'ảnh cần dọn',
     ],
 ];

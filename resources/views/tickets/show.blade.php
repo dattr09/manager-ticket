@@ -11,16 +11,16 @@
         </form>
         <div class="stack">
             <section class="sheet"><header><h2>Ảnh, tệp</h2></header>
-                <div class="in">
+                <div class="in" data-gallery>
                 @forelse($ticket->files as $file)
                     <div class="file">
-                        <a href="{{ route('files.show', $file) }}" target="_blank">@if($file->isImage())<img src="{{ route('files.show', $file) }}" alt="{{ $file->original_name }}" loading="lazy">@else{{ $file->original_name }}@endif</a>
+                        <a href="{{ route('files.show', $file) }}" target="_blank" @if($file->isImage()) data-zoom="{{ $file->original_name }}" @endif>@if($file->isImage())<img src="{{ route('files.show', $file) }}" alt="{{ $file->original_name }}" loading="lazy">@else{{ $file->original_name }}@endif</a>
                         <form method="post" action="{{ route('files.destroy', $file) }}" data-ajax data-confirm="Xóa tệp {{ $file->original_name }}? Không khôi phục được.">@csrf @method('DELETE')<button class="btn btn-sm btn-link">Xóa tệp</button></form>
                     </div>
                 @empty<p class="mb-0 text-secondary">Chưa có tệp nào.</p>@endforelse
                 </div></section>
             <section class="sheet"><header><h2>Lịch sử</h2></header>
-                <div class="rows">@foreach($ticket->logs->sortByDesc('id') as $log)<div class="small"><div class="wrap">{{ $log->body }}</div><span class="text-secondary num">{{ vn($log->created_at) }} · {{ $log->user?->name ?? 'Dev, qua link' }}</span></div>@endforeach</div></section>
+                <div class="rows">@foreach($ticket->logs->sortByDesc('id') as $log)<div class="small"><div class="wrap">{{ $log->body }}</div><span class="text-secondary num">{{ vn($log->created_at) }} · {{ $log->author() }}</span></div>@endforeach</div></section>
         </div>
     </div>
 </x-layout>

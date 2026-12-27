@@ -3,7 +3,7 @@
     <div class="in split-dev">
         <div class="wrap">
             <x-rich :text="$t->content" />
-            @if($t->files->isNotEmpty())<div class="shots">@foreach($t->files as $file)<a href="{{ route('dev.file', [$customer->share_token, $file]) }}" target="_blank">@if($file->isImage())<img src="{{ route('dev.file', [$customer->share_token, $file]) }}" alt="{{ $file->original_name }}" loading="lazy">@else{{ $file->original_name }}@endif</a>@endforeach</div>@endif
+            @if($t->files->isNotEmpty())<div class="shots" data-gallery>@foreach($t->files as $file)<a href="{{ route('dev.file', [$customer->share_token, $file]) }}" target="_blank" @if($file->isImage()) data-zoom="{{ $file->original_name }}" @endif>@if($file->isImage())<img src="{{ route('dev.file', [$customer->share_token, $file]) }}" alt="{{ $file->original_name }}" loading="lazy">@else{{ $file->original_name }}@endif</a>@endforeach</div>@endif
             @if($t->support_note)<h3 class="mt-3">Support note</h3><x-rich :text="$t->support_note" />@endif
             @if($t->dev_note)<h3 class="mt-3">Kỹ thuật note</h3><x-rich :text="$t->dev_note" />@endif
         </div>

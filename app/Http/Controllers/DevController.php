@@ -24,10 +24,13 @@ class DevController extends Controller
             return $this->sealed(response()->view('dev.code', ['token' => $token]));
         }
 
+        // Ý đã báo xong nằm dưới các ý còn phải làm.
+        [$reported, $tickets] = $customer->tickets()->open()->with(['group', 'files'])->orderBy('number')->get()->partition(fn (Ticket $t) => $t->status === 'dev_done');
+
         return $this->sealed(response()->view('dev.show', [
             'customer' => $customer,
             'devName' => $request->session()->get('dev_name'),
-            'tickets' => $customer->tickets()->open()->with(['group', 'files'])->orderBy('number')->get(),
+            'tickets' => $tickets, 'reported' => $reported,
             'finished' => $customer->tickets()->where('status', 'done')->with(['group', 'files'])->latest('done_at')->limit(20)->get(),
         ]));
     }
@@ -100,7 +103,7 @@ class DevController extends Controller
             return $log;
         });
 
-        return redirect()->to(route('dev.show', $token)."#y$number")->with($log ? 'success' : 'warning', $log ? str_replace(':number', (string) $number, $message) : "Ý $number vừa được Support cập nhật, hãy xem trạng thái mới bên dưới.");
+        return redirect()->route('dev.show', $token)->with($log ? 'success' : 'warning', $log ? str_replace(':number', (string) $number, $message) : "Ý $number vừa được Support cập nhật, hãy xem trạng thái mới bên dưới.");
     }
 
     public function file(Request $request, string $token, Attachment $attachment, AttachmentStore $files)

@@ -37,9 +37,12 @@ abstract class SupportTestCase extends TestCase
         return Customer::where('name', $name)->firstOrFail();
     }
 
+    /** Trường ngoài phần chung được đưa vào ý đầu tiên. */
     protected function ticketInput(array $data = []): array
     {
-        return $data + ['customer' => 'Khách Mới', 'content' => 'Đổi logo', 'source' => 'zalo'];
+        $form = array_intersect_key($data, ['customer' => 1, 'customer_name' => 1, 'source' => 1, 'items' => 1]);
+
+        return $form + ['customer' => 'Khách Mới', 'source' => 'zalo', 'items' => [array_diff_key($data, $form) + ['content' => 'Đổi logo']]];
     }
 
     protected function editInput(Ticket $ticket, array $data = []): array

@@ -8,8 +8,113 @@
     del(key) { try { localStorage.removeItem(key); } catch { /* bỏ qua */ } },
   };
 
+  // ---- Tệp CSS tải hụt vì mạng chập chờn: tải lại một lần thay vì để trang mất giao diện ----
+  const styled = (link) => { try { return link.sheet.cssRules.length > 0; } catch { return false; } };
+  $$('link[rel=stylesheet]').filter((link) => !styled(link)).forEach((link) => {
+    const again = link.cloneNode();
+    again.href = link.href + '&retry=1';
+    again.addEventListener('load', () => link.remove());
+    link.after(again);
+  });
+
+  // ---- Thu gọn menu, nhớ cho lần sau ----
+  $('#fold')?.addEventListener('click', (e) => {
+    const mini = $('.shell').classList.toggle('mini');
+    e.currentTarget.setAttribute('aria-expanded', String(!mini));
+    document.cookie = `menu=${mini ? 'mini' : 'full'}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+  });
+
+  // ---- Thêm yêu cầu: mỗi ý một hàng ----
+  const lines = $('#lines');
+  if (lines) {
+    const form = lines.closest('form');
+    const add = $('#add-line');
+    const rows = () => $$('[data-row]', lines);
+    const refresh = () => {
+      const all = rows();
+      all.forEach((row, i) => {
+        $$('[name]', row).forEach((el) => { el.name = el.name.replace(/^items\[\d+\]/, `items[${i}]`); });
+        $('[data-remove-row]', row).hidden = all.length === 1;
+      });
+      add.disabled = all.length >= Number(lines.dataset.max);
+    };
+    const showPicked = (input) => {
+      const box = $('[data-picked]', input.closest('[data-row]'));
+      $$('img', box).forEach((img) => URL.revokeObjectURL(img.src));
+      box.replaceChildren(...[...input.files].map((file) => {
+        if (!file.type.startsWith('image/')) { const name = document.createElement('span'); name.textContent = file.name; return name; }
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file); img.alt = img.title = file.name;
+        return img;
+      }));
+      if (!input.files.length) return;
+      const drop = document.createElement('button');
+      drop.type = 'button'; drop.className = 'btn btn-sm btn-link p-0'; drop.textContent = 'Bỏ tệp';
+      drop.addEventListener('click', () => { input.value = ''; showPicked(input); });
+      box.append(drop);
+    };
+    const addRow = () => {
+      const last = rows().at(-1);
+      const row = last.cloneNode(true);
+      $$('textarea, input', row).forEach((el) => { el.value = ''; });
+      $('[data-picked]', row).replaceChildren();
+      // Ý sau thường cùng deadline, mảng và người làm với ý trước.
+      $$('select, input[type=date]', last).forEach((el, i) => { $$('select, input[type=date]', row)[i].value = el.value; });
+      last.after(row);
+      refresh();
+      return row;
+    };
+    add.addEventListener('click', () => $('textarea', addRow()).focus());
+    lines.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-remove-row]')?.closest('[data-row]');
+      if (!row) return;
+      row.remove(); refresh();
+      form.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    lines.addEventListener('change', (e) => { if (e.target.type === 'file') showPicked(e.target); });
+    form.addEventListener('draft:drop', () => { rows().slice(1).forEach((row) => row.remove()); refresh(); });
+    // Bản nháp có mấy ý thì mở sẵn bấy nhiêu hàng, phần khôi phục bên dưới sẽ điền chữ vào.
+    const drafted = Object.keys(store.get('draft:' + form.dataset.draft) ?? {}).map((name) => Number(name.match(/^items\[(\d+)\]/)?.[1] ?? 0));
+    for (let i = Math.min(Math.max(0, ...drafted), Number(lines.dataset.max) - 1); i > 0; i--) addRow();
+  }
+
+  // ---- Ảnh đính kèm mở ngay trên trang ----
+  let viewer;
+  const zoom = (links, at) => {
+    if (!viewer) {
+      viewer = document.createElement('dialog');
+      viewer.className = 'viewer';
+      viewer.setAttribute('aria-label', 'Xem ảnh');
+      viewer.innerHTML = '<div class="viewer-bar"><span class="wrap"></span><a target="_blank">Mở ảnh gốc</a><button type="button" data-close>Đóng</button></div><button type="button" class="viewer-step" data-step="-1" aria-label="Ảnh trước">‹</button><img alt=""><button type="button" class="viewer-step" data-step="1" aria-label="Ảnh sau">›</button>';
+      viewer.addEventListener('click', (e) => {
+        const step = e.target.dataset.step;
+        if (step) viewer.go(Number(step)); else if (e.target === viewer || 'close' in e.target.dataset) viewer.close();
+      });
+      viewer.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') viewer.go(-1); if (e.key === 'ArrowRight') viewer.go(1); });
+      viewer.addEventListener('close', () => { $('img', viewer).removeAttribute('src'); });
+      document.body.append(viewer);
+    }
+    viewer.go = (step) => {
+      at = (at + step + links.length) % links.length;
+      const name = links[at].dataset.zoom;
+      $('img', viewer).src = links[at].href; $('img', viewer).alt = name;
+      $('a', viewer).href = links[at].href;
+      $('span', viewer).textContent = links.length > 1 ? `${at + 1}/${links.length} · ${name}` : name;
+      $$('[data-step]', viewer).forEach((b) => { b.hidden = links.length < 2; });
+    };
+    viewer.go(0);
+    viewer.showModal();
+  };
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[data-zoom]');
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const links = $$('a[data-zoom]', link.closest('[data-gallery]') ?? document);
+    zoom(links, links.indexOf(link));
+  });
+
   // ---- Bản nháp: giữ chữ đã gõ khi chuyển màn hình hoặc mất kết nối ----
-  const draftFields = (form) => $$('textarea[name], input[type=text][name]', form).filter((el) => !el.dataset.noDraft);
+  const draftFields = (form) => $$('textarea[name], input[type=text][name], input[type=date][name]', form).filter((el) => !el.dataset.noDraft);
   $$('form[data-draft]').forEach((form) => {
     const key = 'draft:' + form.dataset.draft;
     const saved = store.get(key);
@@ -24,7 +129,7 @@
         bar.innerHTML = '<span>Đã khôi phục bản nháp chưa gửi.</span>';
         const drop = document.createElement('button');
         drop.type = 'button'; drop.className = 'btn btn-sm btn-outline-secondary'; drop.textContent = 'Bỏ bản nháp';
-        drop.addEventListener('click', () => { store.del(key); draftFields(form).forEach((el) => { el.value = el.defaultValue; }); bar.remove(); });
+        drop.addEventListener('click', () => { store.del(key); draftFields(form).forEach((el) => { el.value = el.defaultValue; }); form.dispatchEvent(new Event('draft:drop')); bar.remove(); });
         bar.append(drop);
         ($('.modal-body', form) || form).prepend(bar);
       }
@@ -58,9 +163,14 @@
     box.scrollIntoView({ block: 'nearest' });
   };
   const submit = (form, button) => {
+    // PHP lặng lẽ bỏ tệp thứ 21 trở đi nên phải chặn trước khi gửi.
+    const files = $$('input[type=file]', form).flatMap((el) => [...el.files]);
+    if (files.length > 20 || files.reduce((sum, f) => sum + f.size, 0) > 50 * 1048576) {
+      showErrors(form, 'Mỗi lần lưu tối đa 20 tệp và 50 MB. Hãy bỏ bớt tệp, lưu xong thì thêm tiếp ở trang của ý.');
+      return;
+    }
     const data = new FormData(form, button || undefined);
     const buttons = $$('button[type=submit], button:not([type])', form);
-    const hasFiles = $$('input[type=file]', form).some((el) => el.files.length);
     const label = button?.textContent;
     buttons.forEach((b) => { b.disabled = true; });
     $('.form-errors', form)?.remove();
@@ -69,7 +179,7 @@
     xhr.setRequestHeader('Accept', 'application/json');
     xhr.setRequestHeader('X-Form', '1');
     if (button) button.textContent = 'Đang lưu…';
-    if (hasFiles && button) xhr.upload.addEventListener('progress', (e) => { if (e.lengthComputable) button.textContent = `Đang tải ${Math.round(e.loaded * 100 / e.total)}%`; });
+    if (files.length && button) xhr.upload.addEventListener('progress', (e) => { if (e.lengthComputable) button.textContent = `Đang tải ${Math.round(e.loaded * 100 / e.total)}%`; });
     const release = () => { buttons.forEach((b) => { b.disabled = false; }); if (button) button.textContent = label; };
     xhr.addEventListener('load', () => {
       let body = {};
@@ -102,7 +212,7 @@
   // ---- Dán ảnh vào vùng soạn có ô tệp ----
   document.addEventListener('paste', (e) => {
     const form = e.target.closest?.('form');
-    const input = form && $('input[type=file][multiple]', form);
+    const input = form && $('input[type=file][multiple]', e.target.closest('[data-row]') ?? form);
     const images = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
     if (!input || !images.length) return;
     const dt = new DataTransfer();
@@ -174,10 +284,9 @@
     const nameInput = form.elements.customer_name;
     const found = $('#customer-found');
     const fresh = $('#customer-new');
-    const people = form.elements.assignee;
     let last = null;
     let turn = 0;
-    const setDevs = (devs) => {
+    const setDevs = (devs) => $$('select[data-people]', form).forEach((people) => {
       const keep = people.value;
       $('optgroup[label="Dev của khách"]', people)?.remove();
       if (devs.length) {
@@ -189,7 +298,7 @@
       const names = [...people.options].map((o) => o.value);
       // Giữ người đã chọn nếu vẫn hợp lệ, nếu không thì lấy dev đầu tiên của khách.
       people.value = keep && names.includes(keep) ? keep : (devs[0] ?? '');
-    };
+    });
     const reset = () => { found.hidden = true; fresh.hidden = true; nameInput.required = false; nameInput.disabled = true; };
     const look = async () => {
       const q = input.value.trim();

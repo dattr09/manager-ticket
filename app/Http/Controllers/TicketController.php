@@ -52,34 +52,41 @@ class TicketController extends Controller
 
     public function create(Request $request)
     {
-        // Thêm ý tiếp theo: giữ khách, nguồn, mảng và người làm của ý vừa lưu.
-        $previous = Ticket::with('customer')->find($request->integer('after'));
-        $customer = $previous?->customer ?? Customer::find($request->integer('customer'));
-        $ticket = new Ticket(['source' => $previous?->source ?? 'zalo', 'dev_group_id' => $previous?->dev_group_id, 'assignee' => $previous?->assignee, 'deadline' => $previous?->deadline]);
+        $customer = Customer::find($request->integer('customer'));
 
-        return view('tickets.create', ['ticket' => $ticket, 'customer' => $customer, 'customers' => Customer::where('is_active', true)->orderBy('name')->pluck('name'), 'groups' => DevGroup::options(), 'people' => $this->people($customer, $ticket->assignee)]);
+        return view('tickets.create', ['customer' => $customer, 'customers' => Customer::where('is_active', true)->orderBy('name')->pluck('name'), 'groups' => DevGroup::options(), 'people' => $this->people($customer, null)]);
     }
 
+    /** Một khách, nhiều ý. Lưu hết hoặc không lưu ý nào. */
     public function store(Request $request, AttachmentStore $files)
     {
-        $who = $request->validate(['customer' => ['required', 'string', 'max:1000'], 'customer_name' => ['nullable', 'string', 'max:191']]);
-        $data = $this->validated($request);
-        [$ticket, $new] = DB::transaction(function () use ($request, $files, $who, $data) {
-            $customer = Customer::locate($who['customer']);
+        // Ngày gửi luôn là hôm nay và trạng thái luôn là Mới nên không nhận từ biểu mẫu.
+        $rules = collect($this->rules())->mapWithKeys(fn ($rule, $field) => ["items.*.$field" => $rule])->all();
+        $data = $request->validate([
+            'customer' => ['required', 'string', 'max:1000'], 'customer_name' => ['nullable', 'string', 'max:191'], 'source' => $this->sourceRule(),
+            'items' => ['required', 'array', 'max:'.config('ticketing.max_items')], 'items.*' => ['array'],
+        ] + $rules);
+        [$customer, $new, $numbers] = DB::transaction(function () use ($request, $files, $data) {
+            $customer = Customer::locate($data['customer']);
             $new = $customer === null;
-            $customer ??= $this->newCustomer($who['customer'], $who['customer_name'] ?? null);
+            $customer ??= $this->newCustomer($data['customer'], $data['customer_name'] ?? null);
             // Khóa phiếu của khách để hai người nhập cùng lúc không trùng số ý.
             Customer::whereKey($customer->id)->lockForUpdate()->first();
-            $ticket = new Ticket($data + ['received_on' => vn(now(), 'Y-m-d'), 'customer_id' => $customer->id, 'number' => (int) $customer->tickets()->max('number') + 1, 'created_by' => $request->user()->id]);
-            $ticket->save();
-            $this->attach($request, $ticket, $files);
-            $ticket->log('Thêm yêu cầu');
+            $number = (int) $customer->tickets()->max('number');
+            $numbers = [];
+            foreach ($data['items'] as $item) {
+                $ticket = new Ticket(array_diff_key($item, ['files' => 1]) + ['source' => $data['source'], 'received_on' => vn(now(), 'Y-m-d'), 'customer_id' => $customer->id, 'number' => ++$number, 'created_by' => $request->user()->id]);
+                $ticket->save();
+                $this->attach($request, $ticket, $files, $item['files'] ?? []);
+                $ticket->log('Thêm yêu cầu');
+                $numbers[] = $number;
+            }
 
-            return [$ticket, $new];
+            return [$customer, $new, $numbers];
         });
-        $message = "Đã lưu ý {$ticket->number} của {$ticket->customer->name}.".($new ? ' Khách này vừa được thêm mới, hãy bổ sung PM, Account, Dev ở trang khách.' : '');
+        $message = 'Đã lưu ý '.implode(', ', $numbers)." của {$customer->name}.".($new ? ' Khách này vừa được thêm mới, hãy bổ sung PM, Account, Dev ở trang khách.' : '');
 
-        return $this->done($request, ['message' => $message], $request->boolean('next') ? route('tickets.create', ['after' => $ticket->id]) : route('customers.show', $ticket->customer_id));
+        return $this->done($request, ['message' => $message], route('customers.show', $customer));
     }
 
     public function show(Ticket $ticket)
@@ -89,19 +96,21 @@ class TicketController extends Controller
 
     public function update(Request $request, Ticket $ticket, AttachmentStore $files)
     {
-        $request->validate(['version' => ['required', 'integer']]);
-        $data = $this->validated($request);
+        $data = $request->validate([
+            'version' => ['required', 'integer'], 'received_on' => ['required', 'date_format:Y-m-d'], 'source' => $this->sourceRule(), 'status' => ['required', Rule::in(array_keys(config('ticketing.statuses')))],
+            'dev_note' => ['nullable', 'string', 'max:10000'], 'report_note' => ['nullable', 'string', 'max:150'],
+        ] + $this->rules());
         DB::transaction(function () use ($request, $ticket, $files, $data) {
             $ticket = Ticket::whereKey($ticket->id)->lockForUpdate()->first();
             if ((int) $ticket->updated_at->timestamp !== $request->integer('version')) {
                 throw BusinessException::conflict('Yêu cầu vừa được người khác sửa.');
             }
             $before = clone $ticket;
-            $ticket->fill(array_diff_key($data, ['status' => 1]));
+            $ticket->fill(array_diff_key($data, ['status' => 1, 'version' => 1, 'files' => 1]));
             $ticket->moveTo($data['status']);
             $changed = $this->describe($before, $ticket);
             $ticket->save();
-            $added = $this->attach($request, $ticket, $files);
+            $added = $this->attach($request, $ticket, $files, $data['files'] ?? []);
             foreach ([$changed, $added ? "Thêm $added tệp" : null] as $line) {
                 if ($line) {
                     $ticket->log($line);
@@ -144,26 +153,24 @@ class TicketController extends Controller
         return $this->done($request, ['message' => 'Đã xóa tệp.'], route('tickets.show', $ticket));
     }
 
-    private function validated(Request $request): array
+    /** @return array<string, array<int, mixed>> */
+    private function rules(): array
     {
-        // Lúc tạo, ngày gửi luôn là hôm nay và trạng thái luôn là Mới nên không nhận từ biểu mẫu.
-        $editing = $request->isMethod('PATCH') ? [
-            'received_on' => ['required', 'date_format:Y-m-d'], 'status' => ['required', Rule::in(array_keys(config('ticketing.statuses')))],
-        ] : [];
-        $data = $request->validate($editing + [
-            'content' => ['required', 'string', 'max:20000'], 'source' => ['required', Rule::in(array_keys(config('ticketing.sources')))],
-            'deadline' => ['nullable', 'date_format:Y-m-d'], 'error_url' => ['nullable', 'string', 'max:1000', new SafeUrl],
+        return [
+            'content' => ['required', 'string', 'max:20000'], 'deadline' => ['nullable', 'date_format:Y-m-d'], 'error_url' => ['nullable', 'string', 'max:1000', new SafeUrl],
             'dev_group_id' => ['nullable', 'integer', 'exists:dev_groups,id'], 'assignee' => ['nullable', 'string', 'max:100'], 'effort' => ['nullable', 'string', 'max:60'],
-            'dev_note' => ['nullable', 'string', 'max:10000'], 'support_note' => ['nullable', 'string', 'max:10000'], 'report_note' => ['nullable', 'string', 'max:150'],
+            'support_note' => ['nullable', 'string', 'max:10000'],
             'files' => ['nullable', 'array', 'max:'.config('ticketing.attachments.max_files')], 'files.*' => ['file', 'max:'.config('ticketing.attachments.max_kb')],
-        ]);
-
-        return array_diff_key($data, ['files' => 1]);
+        ];
     }
 
-    private function attach(Request $request, Ticket $ticket, AttachmentStore $files): int
+    private function sourceRule(): array
     {
-        $uploads = $request->file('files', []);
+        return ['required', Rule::in(array_keys(config('ticketing.sources')))];
+    }
+
+    private function attach(Request $request, Ticket $ticket, AttachmentStore $files, array $uploads): int
+    {
         foreach ($uploads as $upload) {
             $files->store($upload, $request->user(), ['ticket_id' => $ticket->id]);
         }

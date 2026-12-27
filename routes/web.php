@@ -69,6 +69,7 @@ Route::middleware(['auth', 'ready'])->group(function () {
         Route::post('/', [SettingController::class, 'save'])->name('settings.save');
         Route::post('/groups/{group?}', [SettingController::class, 'saveGroup'])->name('settings.group');
         Route::post('/test-mail', [SettingController::class, 'testMail'])->name('settings.test-mail')->middleware('throttle:5,10');
+        Route::post('/clean-images', [SettingController::class, 'cleanImages'])->name('settings.clean-images');
         Route::get('/users/create', [SettingController::class, 'editUser'])->name('users.create');
         Route::get('/users/{user}', [SettingController::class, 'editUser'])->name('users.edit')->whereNumber('user');
         Route::post('/users/{user?}', [SettingController::class, 'saveUser'])->name('users.save')->whereNumber('user');

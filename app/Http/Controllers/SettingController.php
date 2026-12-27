@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Audit;
 use App\Services\DevReport;
+use App\Services\ImageCleaner;
 use App\Services\Mfa;
 use App\Services\RenewalReminder;
 use Illuminate\Http\Request;
@@ -21,7 +22,10 @@ use Throwable;
 
 class SettingController extends Controller
 {
-    public function index(RenewalReminder $reminder)
+    /** Lựa chọn khi quản trị dọn ảnh bằng tay, tính theo số ngày kể từ lúc tải lên. */
+    private const CLEAN_CHOICES = [30 => 'Ảnh quá 30 ngày', 7 => 'Ảnh quá 7 ngày', 0 => 'Mọi ảnh'];
+
+    public function index(RenewalReminder $reminder, ImageCleaner $cleaner)
     {
         $last = Setting::read('last_remind_at');
 
@@ -29,6 +33,7 @@ class SettingController extends Controller
             'users' => User::orderByDesc('is_active')->orderBy('name')->get(), 'groups' => DevGroup::orderBy('code')->get(),
             'greeting' => Setting::read('report_greeting') ?: DevReport::GREETING, 'emails' => Setting::read('reminder_emails'), 'recipients' => $reminder->recipients(),
             'mailOff' => in_array(config('mail.default'), ['log', 'array'], true), 'lastRun' => $last ? from_vn($last) : null,
+            'images' => $cleaner->usage(), 'cleanable' => collect(self::CLEAN_CHOICES)->map(fn ($name, $days) => ['name' => $name] + $cleaner->usage($days)),
             'logs' => AuditLog::with('user')->latest('id')->limit(30)->get(),
         ]);
     }
@@ -47,6 +52,14 @@ class SettingController extends Controller
         Audit::log('settings_saved', null, $data);
 
         return $this->done($request, ['message' => 'Đã lưu cài đặt.'], route('settings'));
+    }
+
+    public function cleanImages(Request $request, ImageCleaner $cleaner)
+    {
+        $data = $request->validate(['older_than' => ['required', Rule::in(array_keys(self::CLEAN_CHOICES))]]);
+        $done = $cleaner->clean((int) $data['older_than'], 'Dọn');
+
+        return $this->done($request, ['message' => $done['count'] ? "Đã dọn {$done['count']} ảnh, giải phóng ".mb_size($done['size']).'.' : 'Không có ảnh nào cần dọn.'], route('settings'));
     }
 
     public function saveGroup(Request $request, ?DevGroup $group = null)

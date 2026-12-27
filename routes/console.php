@@ -5,6 +5,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\AttachmentStore;
 use App\Services\Audit;
+use App\Services\ImageCleaner;
 use App\Services\RenewalReminder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -49,6 +50,13 @@ Artisan::command('ticket:verify-files', function (AttachmentStore $store) {
     return $bad ? 1 : 0;
 })->purpose('Đối chiếu tệp đính kèm với cơ sở dữ liệu, dùng sau khi phục hồi');
 
+Artisan::command('ticket:clean-images', function (ImageCleaner $cleaner) {
+    $done = $cleaner->clean(config('ticketing.attachments.image_days'), 'Tự động dọn');
+    $this->info("Đã dọn {$done['count']} ảnh, ".mb_size($done['size']).'.');
+})->purpose('Dọn ảnh cũ của yêu cầu đã phản hồi khách hoặc đã hủy');
+
 // Chạy nhiều lần trong giờ làm để gửi bù khi máy chủ thư lỗi. Mỗi mốc của một hạn chỉ gửi một thư.
 Schedule::command('ticket:remind')->hourly()->between('8:00', '17:30')->timezone(config('ticketing.timezone'))->withoutOverlapping(10);
+// Mỗi giờ một lần để máy không bật ban đêm vẫn dọn được.
+Schedule::command('ticket:clean-images')->hourly()->withoutOverlapping(30);
 Schedule::command('auth:clear-resets')->daily();

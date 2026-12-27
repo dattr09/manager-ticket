@@ -46,7 +46,7 @@ class CustomerTest extends SupportTestCase
 
     public function test_ticket_from_a_link_is_new_and_dated_today(): void
     {
-        $this->support()->post('/tickets', ['customer' => 'https://truong.example.com/a', 'content' => 'Sửa', 'source' => 'zalo', 'assignee' => 'An', 'status' => 'done', 'received_on' => '2020-01-01'])->assertSessionHasNoErrors();
+        $this->support()->post('/tickets', $this->ticketInput(['customer' => 'https://truong.example.com/a', 'content' => 'Sửa', 'assignee' => 'An', 'status' => 'done', 'received_on' => '2020-01-01']))->assertSessionHasNoErrors();
         $ticket = Ticket::latest('id')->first();
         $this->assertSame(['Trường học Mẫu', 'new', '2026-12-28', 'An'], [$ticket->customer->name, $ticket->status, $ticket->received_on->format('Y-m-d'), $ticket->assignee]);
     }
