@@ -35,9 +35,26 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function edit(?Customer $customer = null)
+    /** Nhận ra khách khi dán link hoặc gõ tên lúc thêm yêu cầu. */
+    public function lookup(Request $request)
     {
-        return view('customers.edit', ['customer' => $customer ?? new Customer]);
+        $input = $request->validate(['q' => ['required', 'string', 'max:1000']])['q'];
+        $customer = Customer::locate($input);
+
+        return response()->json([
+            'domain' => Customer::domainOf($input),
+            'customer' => $customer ? ['name' => $customer->name, 'website' => $customer->website_url, 'pm' => $customer->pm, 'account' => $customer->account_manager, 'devs' => $customer->devNames(), 'url' => route('customers.edit', $customer)] : null,
+        ]);
+    }
+
+    public function edit(Request $request, ?Customer $customer = null)
+    {
+        if (! $customer) {
+            $domain = Customer::domainOf($request->query('website'));
+            $customer = new Customer(['website_url' => $domain ? "https://$domain" : null, 'name' => mb_substr((string) $request->query('name'), 0, 191)]);
+        }
+
+        return view('customers.edit', ['customer' => $customer, 'forTicket' => ! $customer->exists && $request->boolean('ticket')]);
     }
 
     public function save(Request $request, ?Customer $customer = null)
@@ -46,15 +63,21 @@ class CustomerController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:191'], 'website_url' => ['nullable', 'string', 'max:500', new SafeUrl], 'contact_name' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:60'], 'email' => ['nullable', 'email', 'max:255'], 'notes' => ['nullable', 'string', 'max:5000'], 'is_active' => ['boolean'],
-        ]);
+            'pm' => ['nullable', 'string', 'max:100'], 'account_manager' => ['nullable', 'string', 'max:100'], 'devs' => ['nullable', 'string', 'max:500'],
+        ] + ($customer->exists ? [] : ['accounts' => ['nullable', 'string', 'max:20000']]));
         $same = Customer::named($data['name']);
         if ($same && $same->id !== $customer->id) {
             throw ValidationException::withMessages(['name' => 'Đã có khách tên này.']);
         }
-        $customer->fill(['name' => trim($data['name'])] + $data)->save();
+        if (! empty($data['website_url']) && ($owner = $customer->sameWebsite($data['website_url']))) {
+            throw ValidationException::withMessages(['website_url' => "Website này đang thuộc khách {$owner->name}."]);
+        }
+        $customer->fill(['name' => trim($data['name'])] + $data);
+        $customer->devs = implode(', ', $customer->devNames()) ?: null;
+        $customer->save();
         Audit::changes('customer_saved', $customer);
 
-        return $this->done($request, ['message' => 'Đã lưu khách hàng.'], route('customers.show', $customer));
+        return $this->done($request, ['message' => 'Đã lưu khách hàng.'], $request->boolean('ticket') ? route('tickets.create', ['customer' => $customer->id]) : route('customers.show', $customer));
     }
 
     /** Tài khoản truy cập CMS, hosting. Mỗi lần xem và sửa đều được ghi nhật ký. */

@@ -59,6 +59,7 @@ Route::middleware(['auth', 'ready'])->group(function () {
     Route::post('/report/code', [DevReportController::class, 'changeCode'])->name('report.code');
 
     Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/lookup', [CustomerController::class, 'lookup'])->name('customers.lookup');
     Route::get('/customers/create', [CustomerController::class, 'edit'])->name('customers.create');
     Route::post('/customers/{customer?}', [CustomerController::class, 'save'])->name('customers.save')->whereNumber('customer');
     Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show')->whereNumber('customer');

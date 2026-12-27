@@ -165,4 +165,71 @@
       box.hidden = false; button.textContent = 'Ẩn tài khoản';
     } catch { button.textContent = 'Chưa tải được, bấm lại'; }
   }));
+
+  // ---- Thêm yêu cầu: nhận ra khách từ link hoặc tên, rồi lấy dev của khách ----
+  const pick = $('#customer-pick');
+  if (pick) {
+    const form = pick.closest('form');
+    const input = form.elements.customer;
+    const nameInput = form.elements.customer_name;
+    const found = $('#customer-found');
+    const fresh = $('#customer-new');
+    const people = form.elements.assignee;
+    let last = null;
+    let turn = 0;
+    const setDevs = (devs) => {
+      const keep = people.value;
+      $('optgroup[label="Dev của khách"]', people)?.remove();
+      if (devs.length) {
+        const group = document.createElement('optgroup');
+        group.label = 'Dev của khách';
+        group.append(...devs.map((name) => new Option(name, name)));
+        people.options[0].after(group);
+      }
+      const names = [...people.options].map((o) => o.value);
+      // Giữ người đã chọn nếu vẫn hợp lệ, nếu không thì lấy dev đầu tiên của khách.
+      people.value = keep && names.includes(keep) ? keep : (devs[0] ?? '');
+    };
+    const reset = () => { found.hidden = true; fresh.hidden = true; nameInput.required = false; nameInput.disabled = true; };
+    const look = async () => {
+      const q = input.value.trim();
+      if (q === last) return;
+      last = q;
+      const mine = ++turn;
+      reset();
+      if (!q) { setDevs([]); return; }
+      try {
+        const r = await fetch(`${pick.dataset.lookup}?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error();
+        const { domain, customer } = await r.json();
+        if (mine !== turn) return;
+        setDevs(customer?.devs ?? []);
+        if (customer) {
+          const name = document.createElement('strong');
+          name.textContent = customer.name;
+          const roles = [['PM', customer.pm], ['Account', customer.account], ['Dev', customer.devs.join(', ')]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ');
+          found.replaceChildren('Khách: ', name, roles ? ` · ${roles}` : '');
+          if (!customer.devs.length) {
+            const link = document.createElement('a');
+            link.href = customer.url; link.textContent = 'Thêm dev cho khách này';
+            found.append(' · ', link);
+          }
+          found.hidden = false;
+        } else if (domain) {
+          fresh.hidden = false; nameInput.disabled = false; nameInput.required = true;
+          $('#customer-full').href = `${pick.dataset.create}?ticket=1&website=${encodeURIComponent(domain)}`;
+        } else {
+          const link = document.createElement('a');
+          link.href = `${pick.dataset.create}?ticket=1&name=${encodeURIComponent(q)}`; link.textContent = 'Nhập luôn website, PM, Account, Dev';
+          found.replaceChildren('Khách mới, sẽ được tạo khi lưu. ', link);
+          found.hidden = false;
+        }
+      } catch { if (mine === turn) { last = null; nameInput.disabled = false; } }
+    };
+    let wait;
+    input.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(look, 350); });
+    input.addEventListener('change', look);
+    reset();
+    look();
+  }
 })();

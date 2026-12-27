@@ -28,7 +28,7 @@
                 @else<p class="mb-0">Khách đã ngừng chăm sóc nên link không mở được.</p>@endif
             </div></section></div>
             <div class="col-lg-6"><section class="sheet h-100"><header><h2>Thông tin khách</h2></header><div class="in">
-                <dl class="facts"><dt>Liên hệ</dt><dd>{{ $customer->contact_name ?: '—' }}</dd><dt>Điện thoại</dt><dd>{{ $customer->phone ?: '—' }}</dd><dt>Email</dt><dd>{{ $customer->email ?: '—' }}</dd><dt>Ghi chú</dt><dd class="prose">{{ $customer->notes ?: '—' }}</dd>
+                <dl class="facts"><dt>PM</dt><dd>{{ $customer->pm ?: '—' }}</dd><dt>Account</dt><dd>{{ $customer->account_manager ?: '—' }}</dd><dt>Dev</dt><dd>{{ $customer->devs ?: '—' }}</dd><dt>Liên hệ</dt><dd>{{ $customer->contact_name ?: '—' }}</dd><dt>Điện thoại</dt><dd>{{ $customer->phone ?: '—' }}</dd><dt>Email</dt><dd>{{ $customer->email ?: '—' }}</dd><dt>Ghi chú</dt><dd class="prose">{{ $customer->notes ?: '—' }}</dd>
                 <dt>Tài khoản</dt><dd><a href="{{ route('customers.accounts', $customer) }}">{{ filled($customer->accounts) ? 'Xem tài khoản truy cập' : 'Thêm tài khoản truy cập' }}</a></dd></dl>
             </div></section></div>
         </div>

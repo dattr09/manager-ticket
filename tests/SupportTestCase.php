@@ -39,7 +39,7 @@ abstract class SupportTestCase extends TestCase
 
     protected function ticketInput(array $data = []): array
     {
-        return $data + ['customer_name' => 'Khách Mới', 'content' => 'Đổi logo', 'source' => 'zalo', 'received_on' => '2026-12-28'];
+        return $data + ['customer' => 'Khách Mới', 'content' => 'Đổi logo', 'source' => 'zalo'];
     }
 
     protected function editInput(Ticket $ticket, array $data = []): array

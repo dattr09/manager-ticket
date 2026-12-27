@@ -1,5 +1,6 @@
 <x-layout :title="$customer->name" dev>
-    <div class="page-head"><div><h1>{{ $customer->name }}</h1>@if($customer->website_url)<x-link :url="$customer->website_url" />@endif</div></div>
+    <div class="page-head"><div><h1>{{ $customer->name }}</h1>@if($customer->website_url)<x-link :url="$customer->website_url" />@endif
+        <div class="small text-secondary">{{ collect(['PM' => $customer->pm, 'Account' => $customer->account_manager, 'Dev' => $customer->devs])->filter()->map(fn ($name, $role) => "$role: $name")->join(' · ') }}</div></div></div>
     <x-flash />
     <div class="stack">
         @if(filled($customer->accounts))

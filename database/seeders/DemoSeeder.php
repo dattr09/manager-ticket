@@ -43,7 +43,8 @@ class DemoSeeder extends Seeder
             ], [['domain', 'logistics.example.com', 200, 12]]],
         ];
         foreach ($customers as [$name, $url, $accounts, $tickets, $renewals]) {
-            $customer = Customer::create(['name' => $name, 'website_url' => $url, 'accounts' => $accounts, 'contact_name' => 'Người liên hệ mẫu', 'phone' => '0900 000 000']);
+            $customer = Customer::create(['name' => $name, 'website_url' => $url, 'accounts' => $accounts, 'contact_name' => 'Người liên hệ mẫu', 'phone' => '0900 000 000',
+                'pm' => 'PM mẫu', 'account_manager' => 'Account mẫu', 'devs' => collect($tickets)->pluck(3)->filter()->unique()->join(', ')]);
             foreach ($tickets as $i => [$content, $source, $code, $assignee, $due, $status, $note, $devNote]) {
                 $ticket = $customer->tickets()->make(['number' => $i + 1, 'content' => $content, 'source' => $source, 'received_on' => $day(-8 + $i), 'deadline' => $due === null ? null : $day($due),
                     'dev_group_id' => $code ? $group[$code] : null, 'assignee' => $assignee, 'report_note' => $note, 'dev_note' => $devNote, 'created_by' => $support->id]);

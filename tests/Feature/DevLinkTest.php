@@ -121,7 +121,7 @@ class DevLinkTest extends SupportTestCase
 
     public function test_files_need_the_code_and_belong_to_the_link(): void
     {
-        $this->support()->post('/tickets', $this->ticketInput(['customer_name' => 'Trường học Mẫu', 'files' => [UploadedFile::fake()->image('a.png')]]));
+        $this->support()->post('/tickets', $this->ticketInput(['customer' => 'Trường học Mẫu', 'files' => [UploadedFile::fake()->image('a.png')]]));
         $this->app['auth']->forgetGuards();
         $this->flushSession();
         $file = Attachment::firstOrFail();

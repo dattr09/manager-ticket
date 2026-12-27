@@ -15,7 +15,8 @@ Chỉ team Support có tài khoản đăng nhập. Dev mở phiếu bằng link 
 
 ## Support làm hằng ngày
 
-1. **Ghi yêu cầu.** Bấm Thêm yêu cầu, gõ tên khách, dán nội dung. Khách chưa có thì hệ thống tự tạo. Ảnh chụp Zalo dán thẳng vào biểu mẫu bằng Ctrl+V. Khách gửi nhiều ý thì bấm Lưu và thêm ý tiếp. Mỗi khách có một phiếu, các ý được đánh số 1, 2, 3.
+1. **Ghi yêu cầu.** Bấm Thêm yêu cầu, dán link bất kỳ trên website của khách, kể cả trang con. Hệ thống hiện tên khách và chọn sẵn dev của khách, đổi được sang dev khác hoặc người trong team Support. Không có link thì gõ tên khách. Dán nội dung, ảnh chụp Zalo dán thẳng bằng Ctrl+V. Ngày gửi là ngày tạo, trạng thái ban đầu là Mới. Khách gửi nhiều ý thì bấm Lưu và thêm ý tiếp.
+   **Khách mới:** link chưa có trong hệ thống thì nhập tên khách ngay tại chỗ, hoặc bấm Nhập luôn PM, Account, Dev, tài khoản truy cập. Lưu khách xong sẽ quay lại yêu cầu đang viết dở, riêng ảnh đã chọn thì phải chọn lại.
 2. **Gửi dev.** Vào Gửi dev, bỏ chọn ý chưa muốn gửi, bấm Sao chép tin rồi dán vào nhóm chat. Sau đó bấm Đánh dấu đã gửi dev. Tin được chia theo mảng A, D, E, F, mỗi dòng gồm khách, link, người làm, deadline gần nhất và số ý. Tên người trong tin là chữ thường, muốn báo cho họ thì gõ lại @ trong Google Chat.
 3. **Phản hồi khách.** Khi dev bấm Done, yêu cầu hiện ở Phản hồi khách. Kiểm tra lại, chép tin mẫu gửi khách, rồi bấm Đã phản hồi khách. Chưa đạt thì ghi lý do và bấm Trả lại dev.
 4. **Nhắc hạn.** Thêm hạn bảo trì, hosting, domain, SSL cho từng khách. Tới lúc cần nhắc, hạn hiện ở trang Yêu cầu và có thư gửi cho team. Gia hạn xong thì kiểm tra ngày mới rồi bấm Đã gia hạn.
@@ -26,7 +27,7 @@ Chỉ team Support có tài khoản đăng nhập. Dev mở phiếu bằng link 
 - Bất kỳ ai trong team Support cũng đổi được mã. Đổi xong, mọi dev phải nhập mã mới. Nên đổi khi có người nghỉ việc hoặc rời nhóm chat.
 - Nhập sai 5 lần trên một trình duyệt thì phải chờ 15 phút.
 - Link bị gửi nhầm thì vào trang khách, bấm Đổi link. Link cũ ngừng hoạt động ngay.
-- Dev thấy: nội dung, ảnh, support note, kỹ thuật note, deadline, người làm và tài khoản truy cập. Dev không thấy: ghi chú nội bộ, số điện thoại và email của khách.
+- Dev thấy: PM, Account, Dev của khách, nội dung, ảnh, support note, kỹ thuật note, deadline, người làm và tài khoản truy cập. Dev không thấy: ghi chú nội bộ, số điện thoại và email của khách.
 
 ## Tài khoản CMS, hosting của khách
 

@@ -143,3 +143,4 @@ pre.mono { white-space: pre-wrap; }
 summary { cursor: pointer; }
 @media (max-width: 991.98px) { .split, #report-form { grid-template-columns: minmax(0, 1fr); } .sticky { position: static; } }
 @media (max-width: 767.98px) { .split-dev { grid-template-columns: minmax(0, 1fr); } .tickets td.col-who, .tickets td.col-status, .tickets td.col-renew { width: auto; } }
+.found { background: #f3f9f0; border: 1px solid #d3e3ca; border-radius: .375rem; padding: .5rem .75rem; margin-top: .5rem; overflow-wrap: anywhere; }

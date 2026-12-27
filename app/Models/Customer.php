@@ -24,6 +24,9 @@ class Customer extends BaseModel
                 $customer->renewShare();
             }
         });
+        static::saving(function (self $customer) {
+            $customer->domain = self::domainOf($customer->website_url);
+        });
     }
 
     /** Đặt link mới. Link cũ ngừng hoạt động ngay. */
@@ -35,6 +38,58 @@ class Customer extends BaseModel
     public function shareUrl(): string
     {
         return route('dev.show', $this->share_token);
+    }
+
+    /** Tên miền trong một link: bỏ giao thức, www, cổng và đường dẫn. Trả null nếu chuỗi không giống link, ví dụ tên khách. */
+    public static function domainOf(?string $input): ?string
+    {
+        $host = mb_strtolower(trim((string) $input));
+        $host = preg_replace('~^https?://~', '', $host);
+        $host = preg_replace('~^[^/?#@]*@~', '', $host);
+        $host = preg_replace('~^www\\.~', '', rtrim(preg_split('~[/?#:]~', $host)[0], '.'));
+        $host = $host === '' ? '' : (idn_to_ascii($host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46) ?: '');
+
+        return preg_match('/^(?=.{4,191}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+(?=[a-z0-9-]*[a-z])[a-z0-9-]{2,63}$/', $host) ? $host : null;
+    }
+
+    /** Nhận ra khách từ link bất kỳ trên website của khách, kể cả trang con và tên miền phụ, hoặc từ đúng tên khách. */
+    public static function locate(string $input): ?self
+    {
+        $domain = self::domainOf($input);
+        if ($domain === null) {
+            return self::named($input);
+        }
+        $path = self::pathOf($input);
+        for ($labels = explode('.', $domain); count($labels) >= 2; array_shift($labels)) {
+            $found = static::where('domain', implode('.', $labels))->orderByDesc('is_active')->orderBy('id')->get();
+            if ($found->isNotEmpty()) {
+                // Hai khách chung tên miền, khác thư mục: lấy khách có đường dẫn khớp dài nhất.
+                return $found->filter(fn (self $c) => str_starts_with($path, self::pathOf($c->website_url)))
+                    ->sortByDesc(fn (self $c) => strlen(self::pathOf($c->website_url)))->first() ?? $found->first();
+            }
+        }
+
+        // Tên khách cũng có thể trông giống tên miền.
+        return self::named($input);
+    }
+
+    /** Khách khác đang dùng đúng địa chỉ này. */
+    public function sameWebsite(string $url): ?self
+    {
+        return static::where('domain', self::domainOf($url))->whereKeyNot($this->id ?? 0)->get()->first(fn (self $c) => self::pathOf($c->website_url) === self::pathOf($url));
+    }
+
+    private static function pathOf(?string $url): string
+    {
+        $rest = preg_replace('~^(https?://)?[^/?#]*~i', '', trim((string) $url));
+
+        return rtrim(preg_split('~[?#]~', $rest)[0], '/').'/';
+    }
+
+    /** @return list<string> */
+    public function devNames(): array
+    {
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/[,;\\r\\n]+/', (string) $this->devs)))));
     }
 
     /** Tìm đúng tên, phân biệt dấu tiếng Việt nhưng không phân biệt hoa thường. */

@@ -40,12 +40,12 @@ class TicketTest extends SupportTestCase
     {
         $this->support()->post('/tickets', $this->ticketInput())->assertRedirect();
         $customer = $this->customer('Khách Mới');
-        $this->support()->post('/tickets', $this->ticketInput(['customer_name' => ' khách mới ', 'content' => 'Ý hai', 'next' => 1]))
+        $this->support()->post('/tickets', $this->ticketInput(['customer' => ' khách mới ', 'content' => 'Ý hai', 'next' => 1]))
             ->assertRedirect(route('tickets.create', ['after' => Ticket::latest('id')->first()->id]));
         $this->assertSame([1, 2], $customer->tickets()->orderBy('number')->pluck('number')->all());
         $this->get(route('tickets.create', ['after' => Ticket::latest('id')->first()->id]))->assertSee('value="Khách Mới"', false);
         // Tên khác dấu là khách khác.
-        $this->support()->post('/tickets', $this->ticketInput(['customer_name' => 'Khach Moi']));
+        $this->support()->post('/tickets', $this->ticketInput(['customer' => 'Khach Moi']));
         $this->assertSame(2, Customer::whereIn('name', ['Khách Mới'])->count());
     }
 
