@@ -17,7 +17,7 @@ class DevLinkTest extends SupportTestCase
     {
         parent::setUp();
         app(DevAccess::class)->change('123456');
-        $this->url = '/xem/'.$this->customer()->share_token;
+        $this->url = '/x/'.$this->customer()->share_token;
     }
 
     public function test_code_is_needed_before_anything_is_shown(): void
@@ -26,14 +26,14 @@ class DevLinkTest extends SupportTestCase
         $this->post("{$this->url}/tai-khoan")->assertForbidden();
         $this->post($this->url, ['access_code' => '000000'])->assertSessionHasErrors('access_code');
         $this->get($this->url)->assertDontSee('Trường học Mẫu');
-        $this->get('/xem/khong-co')->assertNotFound();
+        $this->get('/x/khong-co')->assertNotFound();
     }
 
     public function test_one_code_opens_every_link_until_it_is_changed(): void
     {
         $this->post($this->url, ['access_code' => '123 456'])->assertRedirect($this->url);
         $this->get($this->url)->assertSee('Trường học Mẫu')->assertSee('id="y1"', false)->assertHeader('Cache-Control', 'no-store, private');
-        $this->get('/xem/'.$this->customer('Khách sạn Mẫu')->share_token)->assertSee('Khách sạn Mẫu');
+        $this->get('/x/'.$this->customer('Khách sạn Mẫu')->share_token)->assertSee('Khách sạn Mẫu');
         app(DevAccess::class)->change('654321');
         $this->get($this->url)->assertSee('Mã 6 số')->assertDontSee('Trường học Mẫu');
         $this->post($this->url, ['access_code' => '123456'])->assertSessionHasErrors('access_code');
@@ -128,7 +128,7 @@ class DevLinkTest extends SupportTestCase
         $this->get("{$this->url}/tep/{$file->id}")->assertNotFound();
         $this->post($this->url, ['access_code' => '123456']);
         $this->get("{$this->url}/tep/{$file->id}")->assertOk();
-        $this->get('/xem/'.$this->customer('Khách sạn Mẫu')->share_token."/tep/{$file->id}")->assertNotFound();
+        $this->get('/x/'.$this->customer('Khách sạn Mẫu')->share_token."/tep/{$file->id}")->assertNotFound();
         $file->ticket->update(['status' => 'cancelled']);
         $this->get("{$this->url}/tep/{$file->id}")->assertNotFound();
     }
@@ -138,6 +138,11 @@ class DevLinkTest extends SupportTestCase
         $this->post($this->url, ['access_code' => '123456']);
         $this->get('/')->assertRedirect('/login');
         $this->post('/tickets/1/status', ['status' => 'done'])->assertRedirect('/login');
+    }
+
+    public function test_share_link_is_short(): void
+    {
+        $this->assertMatchesRegularExpression('~^http://localhost/x/[2-9a-hjkmnp-z]{8}$~', $this->customer()->shareUrl());
     }
 
     public function test_support_can_change_the_code(): void

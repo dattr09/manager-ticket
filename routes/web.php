@@ -12,7 +12,7 @@ use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 // Dev: mở bằng link và mã 6 số, không đăng nhập. Chỉ xem và báo Done.
-Route::middleware('throttle:120,1')->prefix('xem/{token}')->name('dev.')->group(function () {
+Route::middleware('throttle:120,1')->prefix('x/{token}')->name('dev.')->group(function () {
     Route::get('/', [DevController::class, 'show'])->name('show');
     Route::post('/', [DevController::class, 'unlock'])->name('unlock');
     Route::post('/tai-khoan', [DevController::class, 'accounts'])->name('accounts');

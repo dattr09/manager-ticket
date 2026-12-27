@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
 /** Một khách hoặc một website. Mỗi khách có một phiếu gồm nhiều ý, dev mở bằng link và mã 6 số chung. */
 class Customer extends BaseModel
@@ -32,7 +31,18 @@ class Customer extends BaseModel
     /** Đặt link mới. Link cũ ngừng hoạt động ngay. */
     public function renewShare(): void
     {
-        $this->share_token = Str::random(32);
+        $this->share_token = self::newShareToken();
+    }
+
+    /** 8 ký tự ngẫu nhiên, khoảng 850 tỷ khả năng, bỏ các ký tự dễ nhầm khi gõ lại như 0, o, 1, l, i. */
+    public static function newShareToken(): string
+    {
+        $alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
+        do {
+            $token = implode('', array_map(fn () => $alphabet[random_int(0, strlen($alphabet) - 1)], range(1, 8)));
+        } while (static::where('share_token', $token)->exists());
+
+        return $token;
     }
 
     public function shareUrl(): string
