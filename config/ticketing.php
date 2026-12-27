@@ -4,6 +4,8 @@ return [
     'timezone' => env('TICKET_TIMEZONE', 'Asia/Ho_Chi_Minh'),
     'code_prefix' => env('TICKET_CODE_PREFIX', 'CC'),
     'brand' => 'Cánh Cam',
+    // Mật khẩu các tài khoản mẫu do DemoSeeder tạo. Để trống thì dùng mật khẩu ghi trong README.
+    'demo_password' => env('DEMO_PASSWORD'),
 
     // Vai trò phải bật xác thực hai lớp trước khi dùng (tách bằng dấu phẩy, để trống là không bắt buộc).
     'mfa_required_roles' => array_values(array_filter(array_map('trim', explode(',', (string) env('TICKET_MFA_REQUIRED_ROLES', 'admin'))))),

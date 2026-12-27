@@ -26,10 +26,11 @@ class DemoSeeder extends Seeder
         if (app()->isProduction()) {
             throw new RuntimeException('DemoSeeder chỉ dùng cho môi trường thử.');
         }
+        $password = config('ticketing.demo_password') ?: self::PASSWORD;
         $this->call(CatalogSeeder::class);
         $teams = Team::all()->keyBy('code');
-        $user = function (string $name, string $email, array $roles, array $teamCodes = [], bool $lead = false, bool $all = false) use ($teams) {
-            $user = User::create(['name' => $name, 'email' => "$email@canhcam.example", 'password' => self::PASSWORD, 'all_customers' => $all, 'email_verified_at' => now()]);
+        $user = function (string $name, string $email, array $roles, array $teamCodes = [], bool $lead = false, bool $all = false) use ($teams, $password) {
+            $user = User::create(['name' => $name, 'email' => "$email@canhcam.example", 'password' => $password, 'all_customers' => $all, 'email_verified_at' => now()]);
             $user->syncRoles($roles);
             foreach ($teamCodes as $code) {
                 $user->teams()->attach($teams[$code], ['is_lead' => $lead]);
@@ -97,6 +98,6 @@ class DemoSeeder extends Seeder
         $assign($c, 'INFRA', $infra, 'Cần xác nhận đơn vị quản lý DNS trước khi chốt giờ.');
         $bus->run('accept', $infra, $c->refresh(), ['expected_version' => $c->version]);
         $bus->run('wait', $support, $c->refresh(), ['expected_version' => $c->version, 'reason' => 'ACCESS', 'waiting_for' => 'IT của khách', 'request' => 'Quyền quản trị DNS hoặc người cập nhật bản ghi', 'remind_at' => vn_input(now()->addHours(4))]);
-        $this->command?->info('Tài khoản mẫu: admin, support, support.b, pm, infra, wp, fe, be, design, tester, report @canhcam.example. Mật khẩu: '.self::PASSWORD);
+        $this->command?->info('Tài khoản mẫu: admin, support, support.b, pm, infra, wp, fe, be, design, tester, report @canhcam.example. Mật khẩu: '.$password);
     }
 }
