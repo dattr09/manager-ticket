@@ -34,13 +34,28 @@ set_env DB_PASSWORD ticket
 # Bản thử không gửi thư ra ngoài, chỉ ghi vào storage/logs.
 set_env MAIL_MAILER log
 set_env TICKET_MFA_REQUIRED_ROLES ''
+set_env TICKET_MFA_REQUIRED false
+# Theo phiên bản mã nguồn đang có: bản không có tác vụ hàng đợi thì chạy trực tiếp.
+set_env QUEUE_CONNECTION "$(grep '^QUEUE_CONNECTION=' .env.example | cut -d= -f2)"
 
 bash .devcontainer/wait-db.sh
 
 php artisan config:clear
-php artisan migrate --force
-tickets=$(php artisan tinker --execute 'echo App\Models\Ticket::count();' | tail -1)
-if [ "${1:-}" = "--reset" ] || [ "$tickets" = "0" ]; then
+if [ "${1:-}" = "--reset" ]; then
     php artisan migrate:fresh --force
-    php artisan db:seed --class=DemoSeeder --force
+else
+    php artisan migrate --force || {
+        echo "Không cập nhật được cấu trúc dữ liệu. Nếu dữ liệu đang có là của bản cũ và không cần giữ,"
+        echo "chạy lệnh sau để xóa hết và nạp lại dữ liệu mẫu:"
+        echo "  bash .devcontainer/setup.sh --reset && bash .devcontainer/run.sh"
+        exit 1
+    }
+fi
+# Chỉ nạp dữ liệu mẫu khi chưa có tài khoản nào, không đụng tới dữ liệu người thử đã nhập.
+users=$(php artisan tinker --execute 'echo App\Models\User::count();' | tail -1)
+if [ "$users" = "0" ]; then
+    php artisan db:seed --class=DemoSeeder --force || {
+        php artisan db:wipe --force # để lần sau nạp lại từ đầu
+        exit 1
+    }
 fi

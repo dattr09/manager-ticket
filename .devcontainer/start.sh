@@ -16,7 +16,7 @@ bash .devcontainer/wait-db.sh
 
 export PHP_CLI_SERVER_WORKERS=4
 keep web php artisan serve --host=0.0.0.0 --port=8000 --no-reload
-keep queue php artisan queue:work --sleep=2 --max-time=3600
+[ -d app/Jobs ] && keep queue php artisan queue:work --sleep=2 --max-time=3600
 keep schedule php artisan schedule:work
 
 for _ in $(seq 1 60); do

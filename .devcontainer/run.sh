@@ -7,7 +7,9 @@ cd "$(dirname "$0")/.." || exit 1
 exec 9> /tmp/ticket-run.lock
 flock 9
 
-healthy() { curl -fsS -m 10 -o /dev/null http://127.0.0.1:8000/login 2> /dev/null; }
+# Đang chạy đúng mã nguồn hiện tại. Vừa git pull thì phải cài và bật lại.
+version=$(git rev-parse HEAD)
+healthy() { [ "$(cat /tmp/ticket-version 2> /dev/null)" = "$version" ] && curl -fsS -m 10 -o /dev/null http://127.0.0.1:8000/login 2> /dev/null; }
 
 diagnose() {
     echo
@@ -30,5 +32,6 @@ if ! healthy; then
     pkill -f 'php[0-9.]* -S 0.0.0.0:8000'
     sleep 1
     bash .devcontainer/start.sh 9>&- || diagnose "khởi động"
+    echo "$version" > /tmp/ticket-version
 fi
 bash .devcontainer/info.sh
