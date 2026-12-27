@@ -46,6 +46,5 @@ return [
         'dev_name' => 'tên của bạn', 'done_note' => 'ghi chú', 'reason' => 'lý do', 'temporary_password' => 'mật khẩu tạm', 'website_url' => 'website',
         // Thêm yêu cầu: mỗi ý một dòng.
         'items' => 'yêu cầu', 'items.*.content' => 'nội dung yêu cầu ở dòng :position', 'items.*.deadline' => 'deadline ở dòng :position', 'items.*.error_url' => 'link xem lỗi ở dòng :position', 'items.*.dev_group_id' => 'mảng ở dòng :position', 'items.*.assignee' => 'người thực hiện ở dòng :position', 'items.*.effort' => 'số giờ ở dòng :position', 'items.*.support_note' => 'support note ở dòng :position', 'items.*.files' => 'tệp ở dòng :position', 'items.*.files.*' => 'tệp ở dòng :position',
-        'older_than' => 'ảnh cần dọn',
     ],
 ];

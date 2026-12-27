@@ -1,12 +1,5 @@
 <x-layout title="Yêu cầu">
     <div class="page-head"><h1>Yêu cầu</h1><a class="btn btn-outline-secondary" href="{{ route('report') }}">Tổng hợp gửi dev</a></div>
-    @if($due->isNotEmpty())
-        <section class="notice mb-3" aria-label="Hạn cần xử lý">
-            <strong>{{ $due->count() }} hạn cần xử lý:</strong>
-            @foreach($due->take(4) as $r)<span>{{ label('renewal_kinds', $r->kind) }} {{ $r->customer->name }} ({{ mb_strtolower($r->dueText()) }}){{ $loop->last ? '' : ',' }}</span> @endforeach
-            <a href="{{ route('renewals.index') }}">Xem tất cả</a>
-        </section>
-    @endif
     @php($keep = array_intersect_key($filter, ['group' => 1, 'assignee' => 1, 'q' => 1]))
     @php($openTotal = $counts->only(config('ticketing.open_statuses'))->sum())
     <nav class="views" aria-label="Lọc theo trạng thái">

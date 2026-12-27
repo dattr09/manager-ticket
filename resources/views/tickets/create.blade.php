@@ -13,13 +13,13 @@
                 </div>
             </div>
             <x-f col="col-lg-2" name="source" label="Nhận qua" type="select" :options="config('ticketing.sources')" required value="zalo" />
+            <div class="col-lg-auto ms-lg-auto save-top"><button class="btn btn-primary">Lưu yêu cầu</button></div>
         </div>
         <div class="lines border-top" id="lines" data-max="{{ config('ticketing.max_items') }}">
             <div class="line line-head" aria-hidden="true"><span>Yêu cầu của khách</span><span>Deadline</span><span>Link xem lỗi</span><span>Support note</span><span>Số giờ</span><span>Mảng</span><span>Người thực hiện</span><span>Ảnh, tệp</span><span></span></div>
             @include('tickets._row')
         </div>
-        <div class="in pt-2"><button class="btn btn-outline-secondary" type="button" id="add-line">+ Thêm ý</button>
+        <div class="in"><button class="btn btn-outline-secondary" type="button" id="add-line">+ Thêm ý</button>
             <span class="small text-secondary ms-2">Dán ảnh chụp Zalo (Ctrl+V hoặc ⌘V) vào ô của ý nào thì ảnh vào ý đó.</span></div>
-        <footer class="in border-top"><button class="btn btn-primary">Lưu yêu cầu</button></footer>
     </form>
 </x-layout>

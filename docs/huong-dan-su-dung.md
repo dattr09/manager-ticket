@@ -19,7 +19,7 @@ Chỉ team Support có tài khoản đăng nhập. Dev mở phiếu bằng link 
    **Khách mới:** link chưa có trong hệ thống thì nhập tên khách ngay tại chỗ, hoặc bấm Nhập luôn PM, Account, Dev, tài khoản truy cập. Lưu khách xong sẽ quay lại yêu cầu đang viết dở, riêng ảnh đã chọn thì phải chọn lại.
 2. **Gửi dev.** Vào Gửi dev, bỏ chọn ý chưa muốn gửi, bấm Sao chép tin rồi dán vào nhóm chat. Sau đó bấm Đánh dấu đã gửi dev. Tin được chia theo mảng A, D, E, F, mỗi dòng gồm khách, link, người làm, deadline gần nhất và số ý. Tên người trong tin là chữ thường, muốn báo cho họ thì gõ lại @ trong Google Chat.
 3. **Phản hồi khách.** Khi dev bấm Done, yêu cầu hiện ở Phản hồi khách. Kiểm tra lại, chép tin mẫu gửi khách, rồi bấm Đã phản hồi khách. Chưa đạt thì ghi lý do và bấm Trả lại dev.
-4. **Nhắc hạn.** Thêm hạn bảo trì, hosting, domain, SSL cho từng khách. Tới lúc cần nhắc, hạn hiện ở trang Yêu cầu và có thư gửi cho team. Gia hạn xong thì kiểm tra ngày mới rồi bấm Đã gia hạn.
+4. **Nhắc hạn.** Thêm hạn bảo trì, hosting, domain, SSL cho từng khách. Tới lúc cần nhắc, số đếm hiện cạnh Nhắc hạn trên menu và có thư gửi cho team. Gia hạn xong thì kiểm tra ngày mới rồi bấm Đã gia hạn.
 
 ## Link và mã cho dev
 
@@ -43,4 +43,9 @@ Mở link, nhập mã 6 số, bấm Hiện tài khoản khi cần. Làm xong m�
 
 Người có quyền quản trị thấy thêm trang Cài đặt: tài khoản team Support, email nhận nhắc hạn, câu mở đầu tin gửi dev, danh sách mảng và nhật ký.
 
-**Dọn ảnh.** Ảnh quá 30 ngày kể từ lúc tải lên, của yêu cầu đã phản hồi khách hoặc đã hủy, được xóa tự động. Ảnh của yêu cầu đang mở và các tệp PDF, Word, Excel luôn được giữ. Trang Cài đặt hiện tổng dung lượng ảnh và nút Dọn ảnh để xóa sớm hơn. Ảnh đã xóa chỉ còn trong bản sao lưu, nếu có.
+**Dọn ảnh.** Chỉ xóa ảnh tải lên quá 10 ngày, của yêu cầu đã phản hồi khách hoặc đã hủy. Ảnh của yêu cầu đang mở và các tệp PDF, Word, Excel luôn được giữ. Có hai cách:
+
+- Thủ công: bấm nút Dọn ảnh ở trang Cài đặt, nơi có tổng dung lượng ảnh.
+- Tự động: sau 30 ngày kể từ lần dọn gần nhất. Dọn thủ công thì đếm lại từ ngày đó.
+
+Ảnh đã xóa chỉ còn trong bản sao lưu, nếu có.

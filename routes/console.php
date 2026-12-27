@@ -51,12 +51,14 @@ Artisan::command('ticket:verify-files', function (AttachmentStore $store) {
 })->purpose('Đối chiếu tệp đính kèm với cơ sở dữ liệu, dùng sau khi phục hồi');
 
 Artisan::command('ticket:clean-images', function (ImageCleaner $cleaner) {
-    $done = $cleaner->clean(config('ticketing.attachments.image_days'), 'Tự động dọn');
-    $this->info("Đã dọn {$done['count']} ảnh, ".mb_size($done['size']).'.');
+    $done = $cleaner->cleanIfDue();
+    $this->info($done === null ? 'Chưa tới hạn, lần dọn kế tiếp: '.vn($cleaner->nextAutoAt()).'.' : "Đã dọn {$done['count']} ảnh, ".mb_size($done['size']).'.');
 })->purpose('Dọn ảnh cũ của yêu cầu đã phản hồi khách hoặc đã hủy');
 
+// Để trang Cài đặt biết cron có đang chạy hay không.
+Schedule::call(fn () => Setting::put('last_schedule_at', vn(now(), 'Y-m-d H:i:s')))->everyMinute();
 // Chạy nhiều lần trong giờ làm để gửi bù khi máy chủ thư lỗi. Mỗi mốc của một hạn chỉ gửi một thư.
 Schedule::command('ticket:remind')->hourly()->between('8:00', '17:30')->timezone(config('ticketing.timezone'))->withoutOverlapping(10);
-// Mỗi giờ một lần để máy không bật ban đêm vẫn dọn được.
+// Mỗi giờ xem đã đủ 30 ngày kể từ lần dọn gần nhất chưa.
 Schedule::command('ticket:clean-images')->hourly()->withoutOverlapping(30);
 Schedule::command('auth:clear-resets')->daily();

@@ -88,13 +88,13 @@ Trong PHP đặt `upload_max_filesize=10M`, `post_max_size=55M`, `max_file_uploa
 
 ### Cron
 
-Cron của người dùng chạy web, dùng để gửi thư nhắc hạn trong khoảng 8:00 đến 17:30 và mỗi giờ dọn ảnh cũ (`ticket:clean-images`, số ngày đặt ở `config/ticketing.php`, mục `image_days`):
+Cron của người dùng chạy web, dùng để gửi thư nhắc hạn trong khoảng 8:00 đến 17:30 và dọn ảnh cũ sau mỗi 30 ngày (`ticket:clean-images`, số ngày đặt ở `config/ticketing.php`, mục `image_days` và `image_cycle_days`):
 
 ```cron
 * * * * * cd /var/www/ticket && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Trang Cài đặt cho biết lần kiểm tra hạn gần nhất và có nút gửi thư thử.
+Trang Cài đặt cho biết cron có đang chạy không, lần kiểm tra hạn gần nhất và có nút gửi thư thử.
 
 ### Chuyển từ bản đầy đủ trước đây
 

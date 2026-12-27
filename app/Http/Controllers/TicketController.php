@@ -6,7 +6,6 @@ use App\Exceptions\BusinessException;
 use App\Models\Attachment;
 use App\Models\Customer;
 use App\Models\DevGroup;
-use App\Models\Renewal;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Rules\SafeUrl;
@@ -46,7 +45,7 @@ class TicketController extends Controller
 
         return view('tickets.index', [
             'tickets' => $tickets, 'status' => $status, 'counts' => $counts, 'late' => $late, 'filter' => $filter,
-            'groups' => DevGroup::options(), 'assignees' => $this->assignees(), 'due' => Renewal::due()->with('customer')->orderBy('expires_on')->get(),
+            'groups' => DevGroup::options(), 'assignees' => $this->assignees(),
         ]);
     }
 

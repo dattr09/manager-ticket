@@ -196,3 +196,6 @@ summary { cursor: pointer; }
 .viewer .viewer-step { font-size: 1.75rem; line-height: 1; padding: .6rem .8rem; }
 .viewer-step[data-step="-1"] { grid-column: 1; } .viewer-step[data-step="1"] { grid-column: 3; }
 .shots a[data-zoom], .file a[data-zoom] { cursor: zoom-in; }
+.facts-wide { grid-template-columns: 10rem minmax(0, 1fr); }
+/* Ngang hàng với ô nhập, chừa chỗ cho nhãn phía trên. */
+@media (min-width: 992px) { .save-top { padding-top: 1.65rem; } }
