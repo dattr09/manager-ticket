@@ -11,10 +11,10 @@ Laravel 13, Blade, Bootstrap 5.3, MySQL hoặc MariaDB. Không cần Node.js, kh
 | Thành phần | Phiên bản |
 |---|---|
 | PHP | 8.3 trở lên, có `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `xml`, `curl`. Chạy kiểm thử cần thêm `gd` |
-| Cơ sở dữ liệu | MySQL 8.0 hoặc MariaDB 10.11 |
+| Cơ sở dữ liệu | MySQL 8.0 trở lên hoặc MariaDB 10.6 trở lên |
 | Composer | 2 |
 
-Bộ kiểm thử đã chạy trên PHP 8.3.6 với MariaDB 10.11.14 và MySQL 8.0.46.
+Bộ kiểm thử đã chạy trên PHP 8.3.6 với MariaDB 10.6.28, 10.11.14 và MySQL 8.0.46.
 
 ## Cài trên máy cá nhân
 
@@ -42,7 +42,13 @@ Chạy kiểm thử (dùng cơ sở dữ liệu `ticket_test`, dữ liệu trong
 php artisan test
 ```
 
-## Cài staging và production
+## Đưa lên hosting không có SSH
+
+`hosting/build-zip.sh <tệp zip đích>` đóng gói bản production từ commit hiện tại, có sẵn thư viện và trang cài đặt qua trình duyệt. Mã nguồn nằm trong `ticket-app`, ngoài thư mục web. Mỗi gói có một mã cài đặt riêng nên không đưa file zip lên kho này. [Hướng dẫn từng bước](docs/dua-len-hosting.md).
+
+Gói cài từ zip không lưu đệm cấu hình, sửa `ticket-app/.env` là có hiệu lực ngay.
+
+## Cài staging và production bằng dòng lệnh
 
 1. Tạo cơ sở dữ liệu và người dùng MySQL chỉ có quyền trên cơ sở dữ liệu đó.
 2. Đưa mã nguồn lên, chạy `composer install --no-dev --optimize-autoloader`.
