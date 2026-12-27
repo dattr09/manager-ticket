@@ -25,6 +25,7 @@ Mở [GitHub Codespaces](https://codespaces.new/dattr09/manager-ticket?quickstar
 
 - Địa chỉ chỉ mở được với người tạo codespace. Muốn cho người khác xem, vào thẻ **Ports**, bấm chuột phải cổng 8000, chọn **Port Visibility → Public**. Ai có địa chỉ đều thấy trang đăng nhập, nên chỉ dùng dữ liệu giả và chuyển lại **Private** khi xong.
 - Máy tự tắt sau khoảng 30 phút không dùng, dữ liệu vẫn còn. Bật lại ở [github.com/codespaces](https://github.com/codespaces). Codespace không mở trong 30 ngày sẽ bị GitHub xóa cùng dữ liệu.
+- Nếu địa chỉ báo lỗi 502, chạy `bash .devcontainer/run.sh` trong Terminal. Lệnh này cài phần còn thiếu, bật lại website và giữ nguyên dữ liệu.
 - Bản thử không gửi thư ra ngoài và không bắt buộc xác thực hai lớp. Cấu hình nằm trong `.devcontainer/`, không dùng cho production.
 
 ## Cài trên máy cá nhân

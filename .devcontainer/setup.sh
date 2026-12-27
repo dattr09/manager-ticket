@@ -8,7 +8,7 @@ set_env() { # set_env TÊN GIÁ_TRỊ
     if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi
 }
 
-composer install --no-dev --no-interaction --prefer-dist --no-progress
+composer install --no-dev --no-interaction --prefer-dist --no-progress --quiet
 
 if [ ! -f .env ]; then
     cp .env.example .env

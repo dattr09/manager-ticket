@@ -9,9 +9,8 @@
     "8000": { "label": "Website ticket", "onAutoForward": "openBrowser" }
   },
   "otherPortsAttributes": { "onAutoForward": "ignore" },
-  "postCreateCommand": "bash .devcontainer/setup.sh",
-  "postStartCommand": "bash .devcontainer/start.sh",
-  "postAttachCommand": "bash .devcontainer/info.sh",
+  "postStartCommand": "bash .devcontainer/run.sh",
+  "postAttachCommand": "bash .devcontainer/run.sh",
   // Chờ cài và khởi động xong rồi mới mở cửa sổ, để người thử không gặp trang lỗi.
   "waitFor": "postStartCommand"
 }

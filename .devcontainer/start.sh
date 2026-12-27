@@ -20,7 +20,7 @@ keep queue php artisan queue:work --sleep=2 --max-time=3600
 keep schedule php artisan schedule:work
 
 for _ in $(seq 1 60); do
-    curl -fsS -o /dev/null http://127.0.0.1:8000/up 2>/dev/null && exit 0
+    curl -fsS -o /dev/null http://127.0.0.1:8000/login 2>/dev/null && exit 0
     sleep 1
 done
 echo "Website chưa phản hồi, xem /tmp/ticket-web.log"
