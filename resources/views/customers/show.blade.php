@@ -1,16 +1,40 @@
 <x-layout :title="$customer->name">
-    @php($edit = auth()->user()->allows('directory.manage'))
-    <a href="{{ route('customers.index') }}">Khách hàng</a>
-    <div class="page-head mt-2"><h1>{{ $customer->name }} <span class="text-secondary fw-normal">{{ $customer->code }}</span></h1>@if($edit)<button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#edit-customer">Sửa thông tin</button>@endif</div>
-    <div class="row g-3"><div class="col-lg-6 stack">
-        <section class="sheet"><header><h2>Website</h2>@if($edit)<button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#new-website">Thêm website</button>@endif</header><div class="rows">@forelse($customer->websites as $w)<div class="wrap"><a href="{{ route('websites.show', $w) }}">{{ $w->domain }}</a> · {{ $w->platform ?? 'Chưa rõ nền tảng' }}@if($w->archived_at) <span class="st st-off">Đã chuyển chủ {{ vn($w->archived_at, 'd/m/Y') }}</span>@endif</div>@empty<div>Chưa có website.</div>@endforelse</div></section>
-        <section class="sheet"><header><h2>Liên hệ</h2>@if($edit)<button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#new-contact">Thêm liên hệ</button>@endif</header><div class="rows">@forelse($customer->contacts as $c)<div class="d-flex flex-wrap justify-content-between gap-2"><div class="wrap"><strong>{{ $c->name ?: $c->email }}</strong> @if($c->name)<span class="text-secondary">{{ $c->email }}</span>@endif<div>@if($c->verified_at)<span class="st st-done">Đã xác minh</span>@else<span class="st st-wait">Chưa xác minh</span>@endif @if($c->is_technical)<span class="st">Kỹ thuật</span>@endif @if($c->is_billing_approver)<span class="st">Duyệt chi phí</span>@endif @if($c->is_partner)<span class="st">Đối tác</span>@endif @unless($c->is_active)<span class="st st-off">Ngừng</span>@endunless</div></div>@if($edit)<button class="btn btn-sm btn-outline-secondary align-self-start" data-bs-toggle="modal" data-bs-target="#contact-{{ $c->id }}">Sửa</button>@endif</div>@empty<div>Chưa có liên hệ.</div>@endforelse</div></section>
-        <section class="sheet"><dl class="facts in"><dt>Support</dt><dd>{{ $customer->supportOwner?->name ?? 'Chưa chọn' }}</dd><dt>SLA</dt><dd>{{ $customer->slaPolicy ? "{$customer->slaPolicy->name} bản {$customer->slaPolicy->version}" : 'Chưa thiết lập SLA' }}</dd><dt>Ghi chú</dt><dd class="prose">{{ $customer->notes ?? '—' }}</dd></dl></section>
-    </div><div class="col-lg-6"><section class="sheet"><header><h2>Ticket gần đây</h2><a href="{{ route('tickets.index', ['view' => 'all', 'customer' => $customer->id]) }}">Xem tất cả</a></header><div class="rows">@forelse($tickets as $t)<div class="wrap"><a href="{{ route('tickets.show', $t) }}">{{ $t->subject }}</a><div class="small"><span class="num text-secondary">{{ $t->code }}</span> · {{ $t->website->domain }} <x-status :ticket="$t" /></div></div>@empty<div>Chưa có ticket.</div>@endforelse</div></section></div></div>
-    @if($edit)
-    <x-modal id="edit-customer" title="Sửa khách hàng" :action="route('customers.update', $customer)" method="PATCH"><x-f col="col-md-4" name="code" label="Mã" required :value="$customer->code" /><x-f col="col-md-8" name="name" label="Tên" required :value="$customer->name" /><x-f col="col-md-6" name="support_owner_id" label="Đầu mối Support" type="select" empty="Chưa chọn" :value="$customer->support_owner_id" :options="$owners->pluck('name', 'id')" /><x-f col="col-md-6" name="sla_policy_id" label="Chính sách SLA" type="select" empty="Chưa thiết lập" :value="$customer->sla_policy_id" :options="$policies->mapWithKeys(fn ($p) => [$p->id => $p->name.' bản '.$p->version])" /><x-f col="col-12" name="notes" label="Ghi chú" type="textarea" :value="$customer->notes" /><div class="col-12"><x-f name="is_active" label="Đang phục vụ" type="checkbox" :value="$customer->is_active" /></div></x-modal>
-    <x-modal id="new-contact" title="Thêm liên hệ" :action="route('contacts.save', $customer)">@include('customers._contact', ['contact' => null])</x-modal>
-    @foreach($customer->contacts as $c)<x-modal id="contact-{{ $c->id }}" title="Sửa liên hệ" :action="route('contacts.save', $customer)">@include('customers._contact', ['contact' => $c])</x-modal>@endforeach
-    <x-modal id="new-website" title="Thêm website" :action="route('websites.store', $customer)" size="modal-xl">@include('websites._fields', ['website' => null])</x-modal>
-    @endif
+    <div class="page-head">
+        <div><h1>{{ $customer->name }} @unless($customer->is_active)<span class="st st-off">Ngừng chăm sóc</span>@endunless</h1>@if($customer->website_url)<x-link :url="$customer->website_url" />@endif</div>
+        <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{{ route('customers.edit', $customer) }}">Sửa khách</a><a class="btn btn-primary" href="{{ route('tickets.create', ['customer' => $customer->id]) }}">Thêm ý</a></div>
+    </div>
+    <div class="stack">
+        <section class="sheet"><header><h2>Yêu cầu</h2>
+            @if($all)<a href="{{ route('customers.show', $customer) }}">Chỉ xem đang mở</a>@elseif($hidden)<a href="{{ route('customers.show', [$customer, 'all' => 1]) }}">Xem cả {{ $hidden }} yêu cầu đã xong hoặc hủy</a>@endif</header>
+            @if($tickets->isEmpty())<p class="in mb-0">Không có yêu cầu nào đang mở.</p>
+            @else
+            <table class="table tickets"><thead><tr><th>STT</th><th>Yêu cầu</th><th>Ngày gửi</th><th>Deadline</th><th>Mảng, người làm</th><th>Số giờ</th><th>Trạng thái</th></tr></thead><tbody>
+            @foreach($tickets as $t)@php($t->setRelation('customer', $customer))
+                <tr><td class="num"><span class="d-md-none">Ý </span>{{ $t->number }}</td>
+                <td class="wrap"><a class="subject" href="{{ route('tickets.show', $t) }}">{{ $t->title(220) }}</a><div class="small text-secondary">{{ collect([$t->files_count ? $t->files_count.' tệp' : null, $t->report_note])->filter()->join(' · ') }}</div></td>
+                <td class="num">{{ $t->received_on->format('d/m/Y') }}</td><td><x-deadline :ticket="$t" /></td>
+                <td>{{ $t->assignee ?: 'Chưa có người làm' }}<div class="small text-secondary">{{ $t->group?->name ?? 'Chưa chọn mảng' }}</div></td><td>{{ $t->effort ?: '—' }}</td>
+                <td class="col-status"><x-status-form :ticket="$t" /></td></tr>
+            @endforeach</tbody></table>
+            @endif
+        </section>
+        <div class="row g-3">
+            <div class="col-lg-6"><section class="sheet h-100"><header><h2>Link cho dev</h2></header><div class="in d-grid gap-3">
+                @if($customer->is_active)
+                <div class="input-group"><input class="form-control" id="share" readonly value="{{ $customer->shareUrl() }}" aria-label="Link cho dev"><button class="btn btn-outline-secondary" type="button" data-copy="#share">Sao chép</button></div>
+                <div>Mã mở: <strong class="code num">{{ $code }}</strong> <span class="text-secondary">(chung cho mọi link)</span></div>
+                <div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{{ $customer->shareUrl() }}" target="_blank">Xem trang dev thấy</a>
+                <form method="post" action="{{ route('customers.share', $customer) }}" data-ajax data-confirm="Đổi link? Link đã gửi trước đây sẽ không mở được nữa.">@csrf<button class="btn btn-sm btn-outline-secondary">Đổi link</button></form></div>
+                @else<p class="mb-0">Khách đã ngừng chăm sóc nên link không mở được.</p>@endif
+            </div></section></div>
+            <div class="col-lg-6"><section class="sheet h-100"><header><h2>Thông tin khách</h2></header><div class="in">
+                <dl class="facts"><dt>Liên hệ</dt><dd>{{ $customer->contact_name ?: '—' }}</dd><dt>Điện thoại</dt><dd>{{ $customer->phone ?: '—' }}</dd><dt>Email</dt><dd>{{ $customer->email ?: '—' }}</dd><dt>Ghi chú</dt><dd class="prose">{{ $customer->notes ?: '—' }}</dd>
+                <dt>Tài khoản</dt><dd><a href="{{ route('customers.accounts', $customer) }}">{{ filled($customer->accounts) ? 'Xem tài khoản truy cập' : 'Thêm tài khoản truy cập' }}</a></dd></dl>
+            </div></section></div>
+        </div>
+        <section class="sheet"><header><h2>Bảo trì, hosting, domain, SSL</h2><a href="{{ route('renewals.create', ['customer' => $customer->id]) }}">Thêm hạn</a></header>
+            @if($customer->renewals->isEmpty())<p class="in mb-0">Chưa có hạn nào. Thêm hạn để được nhắc trước khi hết.</p>
+            @else<table class="table tickets"><tbody>@foreach($customer->renewals as $r)@php($r->setRelation('customer', $customer))@include('renewals._row', ['withCustomer' => false])@endforeach</tbody></table>@endif
+        </section>
+    </div>
 </x-layout>

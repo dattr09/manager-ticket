@@ -2,83 +2,26 @@
 
 namespace App\Models;
 
-use App\Enums\TicketStatus;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
+/** Một ý trong phiếu yêu cầu của khách. */
 class Ticket extends BaseModel
 {
+    protected $attributes = ['status' => 'new'];
+
     protected function casts(): array
     {
         return [
-            'status' => TicketStatus::class,
-            'details' => 'array',
-            'is_urgent' => 'boolean',
-            'delivery_failed' => 'boolean',
-            'received_at' => 'immutable_datetime',
-            'urgent_at' => 'immutable_datetime',
-            'next_action_at' => 'immutable_datetime',
-            'first_response_at' => 'immutable_datetime',
-            'requested_due_at' => 'immutable_datetime',
-            'committed_due_at' => 'immutable_datetime',
-            'first_response_due_at' => 'immutable_datetime',
-            'resolution_due_at' => 'immutable_datetime',
-            'eta_due_at' => 'immutable_datetime',
-            'resolved_at' => 'immutable_datetime',
-            'closed_at' => 'immutable_datetime',
-            'created_at' => 'immutable_datetime',
+            'received_on' => 'immutable_date:Y-m-d',
+            'deadline' => 'immutable_date:Y-m-d',
+            'sent_at' => 'immutable_datetime',
+            'dev_done_at' => 'immutable_datetime',
+            'done_at' => 'immutable_datetime',
+            'support_note' => 'encrypted',
         ];
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'code';
-    }
-
-    /**
-     * Phạm vi được xem. Mặc định từ chối, chỉ mở theo khách được cấp, việc đang giao,
-     * việc cần kiểm, đầu mối Support, trưởng nhóm của nhóm đang giữ hoặc người phối hợp.
-     */
-    public function scopeVisibleTo(Builder $query, User $user): Builder
-    {
-        if (! $user->allows('tickets.view')) {
-            return $query->whereRaw('1 = 0');
-        }
-        $customerIds = $user->customerIds();
-        if ($customerIds === null) {
-            return $query;
-        }
-
-        return $query->where(fn (Builder $q) => $q
-            ->whereIn('tickets.customer_id', $customerIds)
-            ->orWhere('tickets.assignee_id', $user->id)
-            ->orWhere('tickets.reviewer_id', $user->id)
-            ->when($user->ledTeamIds(), fn ($w, $teams) => $w->orWhereIn('tickets.team_id', $teams))
-            ->orWhereIn('tickets.id', TicketParticipant::where('user_id', $user->id)
-                ->where(fn ($p) => $p->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-                ->select('ticket_id')));
-    }
-
-    /** Phạm vi số liệu báo cáo: theo khách được cấp hoặc nhóm đang quản lý, không mở nội dung ticket. */
-    public function scopeReportableTo(Builder $query, User $user): Builder
-    {
-        $ids = $user->customerIds();
-
-        return $ids === null ? $query : $query->where(fn ($q) => $q->whereIn('tickets.customer_id', $ids)->orWhereIn('tickets.team_id', $user->ledTeamIds()));
-    }
-
-    public function isVisibleTo(User $user): bool
-    {
-        return static::whereKey($this->id)->visibleTo($user)->exists();
-    }
-
-    public function scopeOpen(Builder $query): Builder
-    {
-        return $query->whereIn('tickets.status', TicketStatus::openValues());
     }
 
     public function customer(): BelongsTo
@@ -86,169 +29,64 @@ class Ticket extends BaseModel
         return $this->belongsTo(Customer::class);
     }
 
-    public function website(): BelongsTo
+    public function group(): BelongsTo
     {
-        return $this->belongsTo(Website::class);
+        return $this->belongsTo(DevGroup::class, 'dev_group_id');
     }
 
-    public function contact(): BelongsTo
-    {
-        return $this->belongsTo(Contact::class);
-    }
-
-    public function category(): BelongsTo
-    {
-        return $this->belongsTo(Category::class);
-    }
-
-    public function service(): BelongsTo
-    {
-        return $this->belongsTo(Service::class);
-    }
-
-    public function team(): BelongsTo
-    {
-        return $this->belongsTo(Team::class);
-    }
-
-    public function supportOwner(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'support_owner_id');
-    }
-
-    public function assignee(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'assignee_id');
-    }
-
-    public function reviewer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reviewer_id');
-    }
-
-    public function creator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'created_by');
-    }
-
-    public function cycles(): HasMany
-    {
-        return $this->hasMany(TicketCycle::class);
-    }
-
-    public function assignments(): HasMany
-    {
-        return $this->hasMany(Assignment::class);
-    }
-
-    public function currentAssignment(): HasOne
-    {
-        return $this->hasOne(Assignment::class)->whereNull('ended_at');
-    }
-
-    public function waitingPeriods(): HasMany
-    {
-        return $this->hasMany(WaitingPeriod::class);
-    }
-
-    public function openWaiting(): HasOne
-    {
-        return $this->hasOne(WaitingPeriod::class)->whereNull('ended_at');
-    }
-
-    public function items(): HasMany
-    {
-        return $this->hasMany(TicketItem::class)->orderBy('position');
-    }
-
-    public function tags(): BelongsToMany
-    {
-        return $this->belongsToMany(Tag::class, 'ticket_tags');
-    }
-
-    public function links(): HasMany
-    {
-        return $this->hasMany(TicketLink::class);
-    }
-
-    public function events(): HasMany
-    {
-        return $this->hasMany(TicketEvent::class);
-    }
-
-    public function messages(): BelongsToMany
-    {
-        return $this->belongsToMany(Message::class, 'ticket_messages')->withPivot('id', 'purpose', 'cycle_no', 'handled_at');
-    }
-
-    public function notes(): HasMany
-    {
-        return $this->hasMany(InternalNote::class);
-    }
-
-    public function attachments(): HasMany
+    public function files(): HasMany
     {
         return $this->hasMany(Attachment::class);
     }
 
-    public function workLogs(): HasMany
+    public function logs(): HasMany
     {
-        return $this->hasMany(WorkLog::class);
+        return $this->hasMany(TicketLog::class);
     }
 
-    public function slaTargets(): HasMany
+    public function scopeOpen(Builder $query): Builder
     {
-        return $this->hasMany(SlaTarget::class);
+        return $query->whereIn('status', config('ticketing.open_statuses'));
     }
 
-    public function approvals(): HasMany
+    public function isOpen(): bool
     {
-        return $this->hasMany(Approval::class);
+        return in_array($this->status, config('ticketing.open_statuses'), true);
     }
 
-    public function changes(): HasMany
+    public function isLate(): bool
     {
-        return $this->hasMany(ChangeRecord::class);
+        return $this->isOpen() && $this->deadline && $this->deadline->format('Y-m-d') < vn(now(), 'Y-m-d');
     }
 
-    public function handoffs(): HasMany
+    /** Đổi trạng thái và ghi mốc thời gian đi kèm. Người gọi tự lưu. */
+    public function moveTo(string $status): void
     {
-        return $this->hasMany(TestHandoff::class);
+        $this->status = $status;
+        if ($status !== 'new' && $status !== 'cancelled') {
+            $this->sent_at ??= now();
+        }
+        if (in_array($status, config('ticketing.report_statuses'), true)) {
+            $this->dev_done_at = $this->dev_done_by = null;
+        } elseif ($status !== 'cancelled') {
+            $this->dev_done_at ??= now();
+        }
+        $this->done_at = $status === 'done' ? ($this->done_at ?? now()) : null;
     }
 
-    public function participants(): HasMany
+    /** Dev còn bấm Done được. */
+    public function isWithDev(): bool
     {
-        return $this->hasMany(TicketParticipant::class);
+        return in_array($this->status, config('ticketing.report_statuses'), true);
     }
 
-    public function relationsOut(): HasMany
+    public function title(int $length = 140): string
     {
-        return $this->hasMany(TicketRelation::class, 'source_ticket_id');
+        return Str::limit((string) Str::of($this->content)->trim()->squish(), $length);
     }
 
-    public function relationsIn(): HasMany
+    public function log(string $body): void
     {
-        return $this->hasMany(TicketRelation::class, 'target_ticket_id');
-    }
-
-    /** Hạn gần nhất để sắp xếp và cảnh báo trên danh sách. */
-    public function nearestDue(): ?CarbonImmutable
-    {
-        return collect([
-            $this->next_action_at,
-            $this->first_response_at ? null : $this->first_response_due_at,
-            $this->resolved_at ? null : $this->resolution_due_at,
-            $this->resolved_at ? null : $this->committed_due_at,
-        ])->filter()->sort()->first();
-    }
-
-    public function isOverdue(): bool
-    {
-        return $this->status->isOpen() && ($due = $this->nearestDue()) && $due->isPast();
-    }
-
-    public function unhandledMessages(): BelongsToMany
-    {
-        return $this->messages()->where('messages.direction', 'in')->wherePivotNull('handled_at');
+        $this->logs()->create(['user_id' => auth()->id(), 'body' => Str::limit($body, 490), 'created_at' => now()]);
     }
 }

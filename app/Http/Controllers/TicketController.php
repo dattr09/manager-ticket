@@ -2,195 +2,195 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Tickets\CloseChecklist;
-use App\Actions\Tickets\CreateTicket;
-use App\Actions\Tickets\TicketCommandBus;
-use App\Models\Category;
+use App\Exceptions\BusinessException;
+use App\Models\Attachment;
 use App\Models\Customer;
-use App\Models\Message;
-use App\Models\SavedFilter;
-use App\Models\Team;
+use App\Models\DevGroup;
+use App\Models\Renewal;
 use App\Models\Ticket;
-use App\Models\User;
-use App\Models\Website;
-use App\Models\WorkLog;
-use App\Services\Mail\InboundMail;
-use App\Services\Sla\SlaService;
-use App\Services\TicketFinder;
+use App\Rules\SafeUrl;
+use App\Services\AttachmentStore;
+use App\Services\Audit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class TicketController extends Controller
 {
-    private const FILTERS = ['view', 'q', 'status', 'priority', 'team', 'assignee', 'support', 'customer', 'website', 'category', 'tag', 'sort'];
-
-    public function index(Request $request, TicketFinder $finder)
+    public function index(Request $request)
     {
-        $user = $request->user();
-        $request->validate(array_fill_keys(self::FILTERS, ['nullable', 'string', 'max:200']));
-        $filters = array_filter($request->only(self::FILTERS), 'filled');
-        $tickets = $finder->query($user, $filters)->with(['website.domains', 'team', 'assignee', 'customer'])
-            ->withCount(['unhandledMessages as unhandled_count'])->paginate(25)->withQueryString();
-        if ($request->expectsJson()) {
-            return response()->json($tickets->through(fn (Ticket $t) => $this->summary($t)));
-        }
-        $request->session()->put('tickets_url', $request->fullUrl());
+        $filter = $request->validate([
+            'status' => ['nullable', Rule::in(['open', 'late', 'all', ...array_keys(config('ticketing.statuses'))])],
+            'group' => ['nullable', 'integer'], 'assignee' => ['nullable', 'string', 'max:100'], 'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $status = $filter['status'] ?? (isset($filter['q']) ? 'all' : 'open');
+        $today = vn(now(), 'Y-m-d');
+        $base = Ticket::query()
+            ->when($filter['group'] ?? null, fn ($q, $id) => $q->where('dev_group_id', $id))
+            ->when($filter['assignee'] ?? null, fn ($q, $name) => $q->where('assignee', $name))
+            ->when($filter['q'] ?? null, function ($q, $text) {
+                $like = '%'.addcslashes($text, '%_\\').'%';
+                $q->where(fn ($w) => $w->where('content', 'like', $like)->orWhere('report_note', 'like', $like)->orWhere('assignee', 'like', $like)
+                    ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', $like)->orWhere('website_url', 'like', $like)));
+            });
+        $counts = (clone $base)->toBase()->selectRaw('status, COUNT(*) total')->groupBy('status')->pluck('total', 'status');
+        $late = (clone $base)->open()->where('deadline', '<', $today)->count();
+        $tickets = (clone $base)->with(['customer', 'group'])->withCount('files')
+            ->when($status === 'open', fn ($q) => $q->open())
+            ->when($status === 'late', fn ($q) => $q->open()->where('deadline', '<', $today))
+            ->when(! in_array($status, ['open', 'late', 'all'], true), fn ($q) => $q->where('status', $status))
+            ->when(in_array($status, ['all', 'done', 'cancelled'], true), fn ($q) => $q->latest('updated_at'), fn ($q) => $q->orderByRaw('deadline IS NULL')->orderBy('deadline'))
+            ->orderByDesc('id')->paginate(50)->withQueryString();
 
         return view('tickets.index', [
-            'tickets' => $tickets, 'filters' => $filters, 'teams' => Team::orderBy('name')->get(), 'people' => $this->people(),
-            'categories' => Category::orderBy('code')->get(), 'customers' => $this->customers($user),
-            'saved' => SavedFilter::where('user_id', $user->id)->orderBy('name')->get(),
+            'tickets' => $tickets, 'status' => $status, 'counts' => $counts, 'late' => $late, 'filter' => $filter,
+            'groups' => DevGroup::options(), 'assignees' => $this->assignees(), 'due' => Renewal::due()->with('customer')->orderBy('expires_on')->get(),
         ]);
     }
 
-    public function saveFilter(Request $request)
+    public function create(Request $request)
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'filters' => ['required', 'json', 'max:2000']]);
-        $filters = array_filter(array_intersect_key(json_decode($data['filters'], true) ?: [], array_flip(self::FILTERS)), 'is_string');
-        SavedFilter::updateOrCreate(['user_id' => $request->user()->id, 'name' => $data['name']], ['filters' => $filters]);
+        // Thêm ý tiếp theo: giữ khách, nguồn, mảng và người làm của ý vừa lưu.
+        $previous = Ticket::with('customer')->find($request->integer('after'));
+        $customer = $previous?->customer ?? Customer::find($request->integer('customer'));
+        $ticket = new Ticket(['source' => $previous?->source ?? 'zalo', 'received_on' => vn(now(), 'Y-m-d'), 'dev_group_id' => $previous?->dev_group_id, 'assignee' => $previous?->assignee, 'deadline' => $previous?->deadline]);
 
-        return back()->with('success', 'Đã lưu bộ lọc.');
+        return view('tickets.create', ['ticket' => $ticket, 'customer' => $customer, 'customers' => Customer::where('is_active', true)->orderBy('name')->pluck('name'), 'groups' => DevGroup::options(), 'assignees' => $this->assignees()]);
     }
 
-    public function deleteFilter(Request $request, SavedFilter $filter)
+    public function store(Request $request, AttachmentStore $files)
     {
-        abort_unless($filter->user_id === $request->user()->id, 404);
-        $filter->delete();
+        $name = $request->validate(['customer_name' => ['required', 'string', 'max:191']])['customer_name'];
+        $data = $this->validated($request);
+        [$ticket, $new] = DB::transaction(function () use ($request, $files, $name, $data) {
+            $customer = Customer::named($name);
+            $new = $customer === null;
+            $customer ??= Customer::create(['name' => trim($name)]);
+            // Khóa phiếu của khách để hai người nhập cùng lúc không trùng số ý.
+            Customer::whereKey($customer->id)->lockForUpdate()->first();
+            $ticket = new Ticket(array_diff_key($data, ['status' => 1]) + ['customer_id' => $customer->id, 'number' => (int) $customer->tickets()->max('number') + 1, 'created_by' => $request->user()->id]);
+            $ticket->moveTo($data['status'] ?? 'new');
+            $ticket->save();
+            $this->attach($request, $ticket, $files);
+            $ticket->log('Thêm yêu cầu');
 
-        return back()->with('success', 'Đã xóa bộ lọc.');
+            return [$ticket, $new];
+        });
+        $message = "Đã lưu ý {$ticket->number} của {$ticket->customer->name}.".($new ? ' Khách này vừa được tạo mới.' : '');
+
+        return $this->done($request, ['message' => $message], $request->boolean('next') ? route('tickets.create', ['after' => $ticket->id]) : route('customers.show', $ticket->customer_id));
     }
 
-    public function create(Request $request, InboundMail $inbound)
+    public function show(Ticket $ticket)
     {
-        $user = $request->user();
-        $message = $request->integer('message') ? $inbound->visibleTo($user)->with('ownFiles')->findOrFail($request->integer('message')) : null;
-        $website = Website::whereNull('archived_at')->find($request->integer('website') ?: $message?->website_id);
-
-        return view('tickets.create', [
-            'message' => $message,
-            'website' => $website && $user->canSeeCustomer($website->customer_id) ? $website : null,
-            'websites' => $this->websites($user), 'categories' => Category::with(['templates', 'suggestedTeam'])->where('is_active', true)->orderBy('code')->get(),
-            'related' => $request->query('related'), 'owners' => $this->owners(),
-        ] + $this->assignOptions());
+        return view('tickets.show', ['ticket' => $ticket->load(['customer', 'files', 'logs.user']), 'groups' => DevGroup::options($ticket->dev_group_id), 'assignees' => $this->assignees()]);
     }
 
-    public function store(Request $request, CreateTicket $command)
+    public function update(Request $request, Ticket $ticket, AttachmentStore $files)
     {
-        $result = $command->run($request->user(), $request->all(), $this->key($request));
+        $request->validate(['version' => ['required', 'integer']]);
+        $data = $this->validated($request);
+        DB::transaction(function () use ($request, $ticket, $files, $data) {
+            $ticket = Ticket::whereKey($ticket->id)->lockForUpdate()->first();
+            if ((int) $ticket->updated_at->timestamp !== $request->integer('version')) {
+                throw BusinessException::conflict('Yêu cầu vừa được người khác sửa.');
+            }
+            $before = clone $ticket;
+            $ticket->fill(array_diff_key($data, ['status' => 1]));
+            $ticket->moveTo($data['status']);
+            $changed = $this->describe($before, $ticket);
+            $ticket->save();
+            $added = $this->attach($request, $ticket, $files);
+            foreach ([$changed, $added ? "Thêm $added tệp" : null] as $line) {
+                if ($line) {
+                    $ticket->log($line);
+                }
+            }
+        });
 
-        return $this->done($request, $result, route('tickets.show', $result['ticket_code']), 201);
+        return $this->done($request, ['message' => 'Đã lưu yêu cầu.'], route('tickets.show', $ticket));
     }
 
-    public function show(Request $request, Ticket $ticket, SlaService $sla)
+    /** Đổi trạng thái ngay trên danh sách. */
+    public function status(Request $request, Ticket $ticket)
     {
-        $user = $request->user();
-        abort_unless($ticket->isVisibleTo($user), 404);
-        if ($request->expectsJson()) {
-            return response()->json($this->summary($ticket->load(['website.domains', 'team', 'assignee', 'customer'])) + ['version' => $ticket->version, 'description' => $ticket->description, 'actions' => array_keys(TicketCommandBus::available($user, $ticket))]);
+        $data = $request->validate(['status' => ['required', Rule::in(array_keys(config('ticketing.statuses')))]]);
+        DB::transaction(function () use ($ticket, $data) {
+            $ticket = Ticket::whereKey($ticket->id)->lockForUpdate()->first();
+            $old = $ticket->status;
+            if ($old !== $data['status']) {
+                $ticket->moveTo($data['status']);
+                $ticket->save();
+                $ticket->log('Trạng thái: '.label('statuses', $old).' → '.label('statuses', $ticket->status));
+            }
+        });
+
+        return $this->done($request, ['message' => "{$ticket->customer->name}, ý {$ticket->number}: ".label('statuses', $data['status']).'.']);
+    }
+
+    public function file(Attachment $attachment, AttachmentStore $files)
+    {
+        return $files->respond($attachment);
+    }
+
+    public function deleteFile(Request $request, Attachment $attachment, AttachmentStore $files)
+    {
+        $ticket = $attachment->ticket;
+        $files->delete($attachment);
+        $ticket->log("Xóa tệp {$attachment->original_name}");
+        Audit::log('attachment_deleted', $attachment, ['ticket' => $ticket->id]);
+
+        return $this->done($request, ['message' => 'Đã xóa tệp.'], route('tickets.show', $ticket));
+    }
+
+    private function validated(Request $request): array
+    {
+        $data = $request->validate([
+            'content' => ['required', 'string', 'max:20000'], 'source' => ['required', Rule::in(array_keys(config('ticketing.sources')))],
+            'received_on' => ['required', 'date_format:Y-m-d'], 'deadline' => ['nullable', 'date_format:Y-m-d'], 'error_url' => ['nullable', 'string', 'max:1000', new SafeUrl],
+            'dev_group_id' => ['nullable', 'integer', 'exists:dev_groups,id'], 'assignee' => ['nullable', 'string', 'max:100'], 'effort' => ['nullable', 'string', 'max:60'],
+            'dev_note' => ['nullable', 'string', 'max:10000'], 'support_note' => ['nullable', 'string', 'max:10000'], 'report_note' => ['nullable', 'string', 'max:150'],
+            'status' => [$request->isMethod('POST') ? 'nullable' : 'required', Rule::in(array_keys(config('ticketing.statuses')))],
+            'files' => ['nullable', 'array', 'max:'.config('ticketing.attachments.max_files')], 'files.*' => ['file', 'max:'.config('ticketing.attachments.max_kb')],
+        ]);
+
+        return array_diff_key($data, ['files' => 1]);
+    }
+
+    private function attach(Request $request, Ticket $ticket, AttachmentStore $files): int
+    {
+        $uploads = $request->file('files', []);
+        foreach ($uploads as $upload) {
+            $files->store($upload, $request->user(), ['ticket_id' => $ticket->id]);
         }
-        $ticket->load(['customer', 'website.domains', 'website.services', 'contact', 'category', 'service', 'team', 'assignee', 'supportOwner', 'reviewer', 'creator', 'tags', 'links',
-            'items.checklist.doer', 'items.testRuns.tester', 'items.approvals', 'openWaiting', 'currentAssignment', 'approvals.item', 'changes.performer', 'handoffs.reviewer', 'participants.user',
-            'relationsOut.target', 'relationsIn.source', 'attachments.uploader', 'workLogs.user', 'workLogs.item', 'cycles', 'assignments.team', 'assignments.assignee', 'slaTargets', 'waitingPeriods']);
-        foreach ($ticket->slaTargets->whereIn('state', ['running', 'paused']) as $target) {
-            $sla->refresh($target);
+
+        return count($uploads);
+    }
+
+    private function describe(Ticket $before, Ticket $after): ?string
+    {
+        $lines = [];
+        if ($before->status !== $after->status) {
+            $lines[] = 'Trạng thái: '.label('statuses', $before->status).' → '.label('statuses', $after->status);
+        }
+        if ($before->assignee !== $after->assignee) {
+            $lines[] = 'Người làm: '.($before->assignee ?: 'chưa có').' → '.($after->assignee ?: 'chưa có');
+        }
+        if ($before->deadline?->format('Y-m-d') !== $after->deadline?->format('Y-m-d')) {
+            $lines[] = 'Deadline: '.($before->deadline?->format('d/m/Y') ?? 'chưa có').' → '.($after->deadline?->format('d/m/Y') ?? 'chưa có');
+        }
+        $names = ['content' => 'nội dung', 'dev_note' => 'kỹ thuật note', 'support_note' => 'support note', 'effort' => 'số giờ', 'error_url' => 'link xem lỗi', 'dev_group_id' => 'mảng', 'report_note' => 'ghi chú ngắn'];
+        $edited = array_intersect_key($names, array_filter($names, fn ($f) => $before->$f != $after->$f, ARRAY_FILTER_USE_KEY));
+        if ($edited) {
+            $lines[] = 'Sửa '.implode(', ', $edited);
         }
 
-        return view('tickets.show', [
-            'ticket' => $ticket,
-            'actions' => TicketCommandBus::available($user, $ticket),
-            'timeline' => $this->timeline($ticket),
-            'slaRows' => $ticket->slaTargets->sortBy(['cycle_no', 'type'])->map(fn ($t) => ['target' => $t] + $sla->progress($t)),
-            'closeChecks' => $ticket->status->value === 'RESOLVED' ? CloseChecklist::for($ticket) : [],
-            'runningTimer' => WorkLog::with('ticket')->where('user_id', $user->id)->whereNull('ended_at')->whereNull('voided_at')->first(),
-            'unhandled' => $ticket->unhandledMessages()->get(),
-            'staleAssignment' => $request->query('assignment') && (int) $request->query('assignment') !== $ticket->currentAssignment?->id,
-            'websiteHistory' => Ticket::visibleTo($user)->where('website_id', $ticket->website_id)->whereKeyNot($ticket->id)->latest('id')->limit(5)->get(['id', 'code', 'subject', 'status']),
-            'testers' => User::active()->withPermission('tickets.test')->orderBy('name')->get(['id', 'name']),
-            'people' => $this->people(), 'owners' => $this->owners(), 'categories' => Category::where('is_active', true)->orWhere('id', $ticket->category_id)->orderBy('code')->get(),
-        ] + $this->assignOptions());
+        return $lines ? implode('. ', $lines) : null;
     }
 
-    public function update(Request $request, Ticket $ticket, TicketCommandBus $bus)
+    /** Tên đã dùng gần đây, để gợi ý khi gõ. */
+    private function assignees()
     {
-        return $this->done($request, $bus->run('update', $request->user(), $this->visible($request, $ticket), $request->all(), $this->key($request)));
-    }
-
-    public function assign(Request $request, Ticket $ticket, TicketCommandBus $bus)
-    {
-        return $this->done($request, $bus->run('assign', $request->user(), $this->visible($request, $ticket), $request->all(), $this->key($request)), null, 201);
-    }
-
-    public function run(Request $request, Ticket $ticket, string $action, TicketCommandBus $bus)
-    {
-        $this->visible($request, $ticket);
-        abort_unless(isset(TicketCommandBus::ACTIONS[$action]), 404);
-        $result = $bus->run($action, $request->user(), $ticket, $request->all(), $this->key($request));
-        // Trả lại hoặc bàn giao có thể làm người thao tác mất quyền xem.
-        $lost = ! $ticket->fresh()->isVisibleTo($request->user());
-
-        return $this->done($request, $result, $lost ? route('my-work') : null);
-    }
-
-    private function visible(Request $request, Ticket $ticket): Ticket
-    {
-        abort_unless($ticket->isVisibleTo($request->user()), 404);
-
-        return $ticket;
-    }
-
-    private function summary(Ticket $t): array
-    {
-        return [
-            'code' => $t->code, 'subject' => $t->subject, 'website' => $t->website->domain, 'customer' => $t->customer->name, 'priority' => $t->priority, 'is_urgent' => $t->is_urgent,
-            'status' => $t->status->value, 'team' => $t->team?->name, 'assignee' => $t->assignee?->name, 'next_action' => $t->next_action, 'next_action_at' => $t->next_action_at?->toIso8601String(),
-        ];
-    }
-
-    /** Dòng thời gian gộp thư, ghi chú và sự kiện. Thư đi, thư đến đã có thẻ riêng nên bỏ sự kiện trùng nội dung. */
-    private function timeline(Ticket $ticket): Collection
-    {
-        $events = $ticket->events()->with('actor')->get()->reject(fn ($e) => in_array($e->type, ['mail_received', 'mail_queued'], true))
-            ->map(fn ($e) => ['at' => $e->created_at, 'kind' => 'event', 'cycle' => $e->cycle_no, 'data' => $e, 'order' => $e->id]);
-        $messages = $ticket->messages()->with(['creator', 'attachments', 'ownFiles'])->where('state', '<>', 'draft')->get()
-            ->map(fn (Message $m) => ['at' => $m->sent_at ?? $m->received_at ?? $m->created_at, 'kind' => 'message', 'cycle' => $m->pivot->cycle_no, 'data' => $m, 'order' => 0]);
-        $notes = $ticket->notes()->with(['user', 'attachments'])->get()
-            ->map(fn ($n) => ['at' => $n->created_at, 'kind' => 'note', 'cycle' => $n->cycle_no, 'data' => $n, 'order' => 0]);
-
-        return $events->concat($messages)->concat($notes)->sortBy([['at', 'desc'], ['order', 'desc']])->values();
-    }
-
-    private function people(): Collection
-    {
-        return User::active()->withPermission('tickets.view')->orderBy('name')->get(['id', 'name']);
-    }
-
-    private function owners(): Collection
-    {
-        return User::active()->withPermission('tickets.reply')->orderBy('name')->get(['id', 'name']);
-    }
-
-    private function customers(User $user): Collection
-    {
-        $ids = $user->customerIds();
-
-        return Customer::when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderBy('name')->get(['id', 'name']);
-    }
-
-    private function websites(User $user): Collection
-    {
-        $ids = $user->customerIds();
-
-        return Website::with(['domains', 'customer.contacts', 'services', 'defaultTeam'])->whereNull('archived_at')->when($ids !== null, fn ($q) => $q->whereIn('customer_id', $ids))->get()->sortBy('domain')->values();
-    }
-
-    /** Nhóm và thành viên có thể nhận việc. */
-    private function assignOptions(): array
-    {
-        $handlers = User::active()->withPermission('tickets.handle')->pluck('id');
-        $members = DB::table('team_members')->join('users', 'users.id', '=', 'team_members.user_id')->whereIn('users.id', $handlers)->orderBy('users.name')
-            ->get(['team_id', 'users.id', 'users.name', 'users.email', 'email_verified_at'])->groupBy('team_id');
-
-        return ['teams' => Team::where('is_active', true)->orderBy('id')->get(), 'members' => $members];
+        return Ticket::whereNotNull('assignee')->where('updated_at', '>', now()->subYear())->distinct()->orderBy('assignee')->pluck('assignee');
     }
 }

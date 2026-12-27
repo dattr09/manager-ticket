@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "canhcam/ticket",
     "type": "project",
-    "description": "Website quản lý ticket nội bộ Team Support Cánh Cam",
+    "description": "Website ghi và theo dõi yêu cầu của team Support Cánh Cam",
     "license": "proprietary",
     "require": {
         "php": "^8.3",

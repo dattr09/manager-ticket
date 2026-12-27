@@ -11,13 +11,8 @@ class Attachment extends BaseModel
         return $this->belongsTo(Ticket::class);
     }
 
-    public function message(): BelongsTo
+    public function isImage(): bool
     {
-        return $this->belongsTo(Message::class);
-    }
-
-    public function uploader(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'uploaded_by');
+        return str_starts_with($this->mime, 'image/');
     }
 }

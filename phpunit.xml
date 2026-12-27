@@ -5,9 +5,6 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="Unit">
-            <directory>tests/Unit</directory>
-        </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
@@ -30,7 +27,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="APP_LOCALE" value="vi"/>
         <env name="APP_URL" value="http://localhost"/>
-        <env name="TICKET_MFA_REQUIRED_ROLES" value=""/>
+        <env name="TICKET_MFA_REQUIRED" value="false"/>
         <env name="TICKET_OUTBOUND_PAUSED" value="false"/>
         <env name="SESSION_DRIVER" value="array"/>
     </php>

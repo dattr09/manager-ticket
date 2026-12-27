@@ -1,0 +1,12 @@
+<x-layout :title="$customer->name" dev>
+    <div class="page-head"><div><h1>{{ $customer->name }}</h1>@if($customer->website_url)<x-link :url="$customer->website_url" />@endif</div></div>
+    <x-flash />
+    <div class="stack">
+        @if(filled($customer->accounts))
+        <section class="sheet"><header><h2>Tài khoản truy cập</h2><form method="post" action="{{ route('dev.accounts', $customer->share_token) }}" data-reveal="#accounts">@csrf<button class="btn btn-sm btn-outline-secondary">Hiện tài khoản</button></form></header>
+            <div class="in" id="accounts" hidden><pre class="mono wrap mb-2"></pre><button class="btn btn-sm btn-outline-secondary" type="button" data-copy="#accounts pre">Sao chép</button></div></section>
+        @endif
+        @forelse($tickets as $t)@include('dev._ticket')@empty<section class="sheet"><p class="in mb-0">Không có yêu cầu nào đang mở.</p></section>@endforelse
+        @if($finished->isNotEmpty())<details><summary>{{ $finished->count() }} yêu cầu hoàn tất gần đây</summary><div class="stack pt-3">@foreach($finished as $t)@include('dev._ticket')@endforeach</div></details>@endif
+    </div>
+</x-layout>

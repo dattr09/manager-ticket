@@ -25,9 +25,4 @@ abstract class Controller
     {
         return $request->hasHeader('X-Form') ? response()->json(['redirect' => $to]) : redirect($to);
     }
-
-    protected function key(Request $request): ?string
-    {
-        return $request->header('Idempotency-Key') ?: $request->input('_idem');
-    }
 }

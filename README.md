@@ -1,23 +1,20 @@
 # Cánh Cam Ticket
 
-Website nội bộ quản lý yêu cầu hỗ trợ website của khách: nhập thư, tạo và giao ticket, xử lý, kiểm thử, phản hồi khách, đóng hoặc mở lại, báo cáo. Khách trao đổi qua email, không đăng nhập.
+Website cho team Support: ghi yêu cầu của khách từ email, điện thoại, Zalo, tổng hợp gửi dev, theo dõi trạng thái và nhắc hạn bảo trì, hosting, domain, SSL. Dev không cần tài khoản, mở phiếu bằng link và mã 6 số chung rồi bấm Done khi xong.
 
-- [Hướng dẫn sử dụng theo vai trò](docs/huong-dan-su-dung.md)
-- [Kết quả nghiệm thu UAT](docs/nghiem-thu-uat.md)
-- [Lựa chọn đã dùng cho bản thử và việc cần chốt](docs/quyet-dinh.md)
+[Hướng dẫn sử dụng](docs/huong-dan-su-dung.md)
 
-Laravel 13, Blade, Bootstrap 5.3, MySQL. Không cần Node.js.
+Laravel 13, Blade, Bootstrap 5.3, MySQL hoặc MariaDB. Không cần Node.js, không cần tiến trình nền, chỉ cần một dòng cron.
 
 ## Yêu cầu máy chủ
 
 | Thành phần | Phiên bản |
 |---|---|
 | PHP | 8.3 trở lên, có `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `xml`, `curl`. Chạy kiểm thử cần thêm `gd` |
-| MySQL | 8.0.16 trở lên. Không dùng MariaDB vì hệ thống cần chỉ mục và ràng buộc của MySQL 8 |
+| Cơ sở dữ liệu | MySQL 8.0 hoặc MariaDB 10.11 |
 | Composer | 2 |
-| Tùy chọn | ClamAV (`clamdscan`) để quét mã độc trong tệp |
 
-Bản này đã chạy thử trên PHP 8.3.6 và MySQL 8.0.46. Chưa chạy trên PHP 8.5 và MySQL 8.4 mà đặc tả đề xuất.
+Bộ kiểm thử đã chạy trên PHP 8.3.6 với MariaDB 10.11.14 và MySQL 8.0.46.
 
 ## Cài trên máy cá nhân
 
@@ -35,9 +32,9 @@ php artisan db:seed --class=DemoSeeder
 php artisan serve
 ```
 
-Mở <http://localhost:8000>. Ở cửa sổ khác, chạy `php artisan queue:work` để phát thư và `php artisan schedule:work` để nhắc hạn. Mặc định `MAIL_MAILER=log`, thư chỉ ghi vào `storage/logs`.
+Mở <http://localhost:8000>. Ở cửa sổ khác, chạy `php artisan schedule:work` nếu muốn thử nhắc hạn. Mặc định `MAIL_MAILER=log`, thư chỉ ghi vào `storage/logs`.
 
-`DemoSeeder` tạo ba khách, ba ticket giả và các tài khoản `admin`, `support`, `support.b`, `pm`, `infra`, `wp`, `fe`, `be`, `design`, `tester`, `report` với đuôi `@canhcam.example`, mật khẩu `CanhCam-Demo-2026`. Tài khoản `admin` phải bật xác thực hai lớp ở lần đầu, để bỏ qua trên máy cá nhân hãy đặt `TICKET_MFA_REQUIRED_ROLES=` trống. Seeder này từ chối chạy trên production.
+`DemoSeeder` tạo ba khách giả và hai tài khoản `admin@canhcam.example`, `support@canhcam.example`, mật khẩu `CanhCam-Demo-2026`. Seeder này từ chối chạy trên production.
 
 Chạy kiểm thử (dùng cơ sở dữ liệu `ticket_test`, dữ liệu trong đó bị xóa mỗi lần chạy):
 
@@ -58,10 +55,9 @@ php artisan test
    | `APP_URL` | địa chỉ HTTPS thật | địa chỉ HTTPS thật |
    | `SESSION_SECURE_COOKIE` | `true` | `true` |
    | `MAIL_MAILER` | `smtp` hoặc `log` | `smtp` |
-   | `TICKET_MAIL_ALLOWED_RECIPIENTS` | các hộp thư kiểm thử | để trống |
 
-4. Chạy `php artisan migrate --force`, rồi `php artisan db:seed --class=CatalogSeeder --force` để nạp 7 nhóm, 22 loại yêu cầu kèm checklist, 8 mẫu thư, lịch làm việc mẫu và ma trận quyền.
-5. Tạo quản trị viên đầu tiên: `php artisan ticket:create-admin ten@congty.vn --name="Họ tên"`. Lệnh hỏi mật khẩu tạm. Lần đăng nhập đầu phải đổi mật khẩu và bật xác thực hai lớp.
+4. Chạy `php artisan migrate --force`, rồi `php artisan db:seed --class=SetupSeeder --force` để tạo các mảng A, D, E, F.
+5. Tạo quản trị viên đầu tiên: `php artisan ticket:create-admin ten@congty.vn --name="Họ tên"`. Lệnh hỏi mật khẩu tạm, lần đăng nhập đầu phải đổi. Nên bật thêm xác thực hai lớp ở trang Tài khoản và bảo mật.
 6. Trỏ gốc web vào thư mục `public/`, **không** trỏ vào thư mục dự án. Cho tiến trình web quyền ghi `storage/` và `bootstrap/cache/`.
 7. Tối ưu: `php artisan optimize`. Mỗi lần sửa `.env` phải chạy lại lệnh này.
 
@@ -88,28 +84,19 @@ server {
 
 Trong PHP đặt `upload_max_filesize=10M`, `post_max_size=55M`, `max_file_uploads=20`.
 
-### Tác vụ nền
+### Cron
 
-Cron của người dùng chạy web:
+Cron của người dùng chạy web, dùng để gửi thư nhắc hạn trong khoảng 8:00 đến 17:30:
 
 ```cron
 * * * * * cd /var/www/ticket && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Worker bằng Supervisor:
+Trang Cài đặt cho biết lần kiểm tra hạn gần nhất và có nút gửi thư thử.
 
-```ini
-[program:ticket-worker]
-command=php /var/www/ticket/artisan queue:work --sleep=2 --max-time=3600
-user=www-data
-autostart=true
-autorestart=true
-stopwaitsecs=120
-```
+### Chuyển từ bản đầy đủ trước đây
 
-Hosting không chạy được tiến trình thường trực thì đặt `QUEUE_VIA_CRON=true`, cron ở trên sẽ tự chạy worker ngắn mỗi phút.
-
-`php artisan ticket:health` trả mã khác 0 khi lịch, worker, thư, sao lưu hoặc đĩa có vấn đề. Nối lệnh này với công cụ giám sát của bạn. Màn hình **Tình trạng hệ thống** hiện cùng dữ liệu.
+Cấu trúc dữ liệu khác hẳn nên không nâng cấp tại chỗ được. `php artisan migrate` sẽ dừng lại và báo nếu gặp dữ liệu của bản cũ. Nếu dữ liệu cũ chỉ là dữ liệu thử, chạy `php artisan migrate:fresh`, lệnh này **xóa toàn bộ dữ liệu**.
 
 ### Cập nhật phiên bản
 
@@ -120,7 +107,6 @@ git pull --ff-only
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan optimize
-php artisan queue:restart
 php artisan up
 ```
 
@@ -130,15 +116,11 @@ php artisan up
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `TICKET_MFA_REQUIRED_ROLES` | `admin` | Vai trò bắt buộc xác thực hai lớp, cách nhau bằng dấu phẩy: `admin`, `support`, `lead`, `handler`, `tester`, `reporter` |
-| `TICKET_MAIL_ALLOWED_RECIPIENTS` | trống | Ngoài production, SMTP chỉ gửi tới các địa chỉ hoặc `@tên-miền` này |
-| `TICKET_OUTBOUND_PAUSED` | `false` | `true` thì dừng mọi thư đi và nhắc hẹn |
-| `TICKET_ATTACHMENT_SCANNER` | `signature` | `signature` chỉ kiểm tra định dạng. `clamav` quét mã độc, tệp bị giữ tới khi quét xong |
-| `TICKET_CLAMAV_BINARY` | `clamdscan` | Đường dẫn chương trình quét |
-| `QUEUE_VIA_CRON` | `false` | Chạy worker qua cron |
-| `TRUSTED_PROXIES` | trống | IP của proxy đứng trước ứng dụng |
+| `TICKET_MFA_REQUIRED` | `false` | `true` thì mọi tài khoản Support phải bật xác thực hai lớp |
+| `TICKET_OUTBOUND_PAUSED` | `false` | `true` thì dừng thư nhắc hạn |
+| `TRUSTED_PROXIES` | trống | IP của proxy đứng trước ứng dụng. Cần đặt đúng để giới hạn nhập sai mã tính theo IP thật |
 
-Các biến còn lại trong `.env.example` là cấu hình chuẩn của Laravel. Thư khách đi qua `MAIL_*`. Trước khi dùng, IT cần xác nhận tài khoản gửi, SPF, DKIM và DMARC, rồi thử bằng nút gửi thư kiểm tra ở Tình trạng hệ thống.
+Các biến còn lại trong `.env.example` là cấu hình chuẩn của Laravel. Thư nhắc hạn và thư đặt lại mật khẩu đi qua `MAIL_*`. Thử bằng nút Gửi thư thử cho tôi ở trang Cài đặt.
 
 ## Sao lưu và phục hồi
 
@@ -148,7 +130,7 @@ Các biến còn lại trong `.env.example` là cấu hình chuẩn của Larave
 
 - Mỗi gói gồm dữ liệu MySQL, tệp đính kèm và mã SHA-256. Gói cũ hơn 30 ngày trong thư mục đích bị xóa, đổi bằng `BACKUP_KEEP_DAYS`, đặt `0` để giữ tất cả.
 - Gói **chưa được mã hóa** và nằm cùng máy chủ. Hãy chép sang nơi khác có mã hóa.
-- Lưu riêng `APP_KEY` trong kho bí mật. Mất khóa này thì mã xác thực hai lớp của mọi người không đọc được nữa.
+- Lưu riêng `APP_KEY` trong kho bí mật. Mất khóa này thì tài khoản CMS, hosting của khách, support note và mã 6 số không đọc được nữa.
 
 Phục hồi, nên thử ở một máy khác trước. Cơ sở dữ liệu đích bị thay thế toàn bộ:
 
@@ -157,4 +139,4 @@ Phục hồi, nên thử ở một máy khác trước. Cơ sở dữ liệu đ�
 scripts/restore.sh /var/backups/ticket/ticket-20261226T183000Z.tar ten_co_so_du_lieu
 ```
 
-Script chỉ chạy khi thư đi đang tạm dừng, nên thư còn nằm trong hàng đợi của bản sao không bị phát lại. Sau khi đối chiếu và xử lý các thư đang chờ, đổi `TICKET_OUTBOUND_PAUSED=false`, chạy `php artisan optimize`.
+Script chỉ chạy khi thư nhắc đang tạm dừng, để bản sao không nhắc lại các hạn cũ. Đối chiếu xong, đổi `TICKET_OUTBOUND_PAUSED=false` rồi chạy `php artisan optimize`.
