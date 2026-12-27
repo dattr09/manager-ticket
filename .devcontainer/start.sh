@@ -12,6 +12,8 @@ keep() { # keep TÊN LỆNH... : chạy nền, tự bật lại nếu dừng
         > "/tmp/ticket-$name.log" 2>&1 < /dev/null &
 }
 
+bash .devcontainer/wait-db.sh
+
 export PHP_CLI_SERVER_WORKERS=4
 keep web php artisan serve --host=0.0.0.0 --port=8000 --no-reload
 keep queue php artisan queue:work --sleep=2 --max-time=3600

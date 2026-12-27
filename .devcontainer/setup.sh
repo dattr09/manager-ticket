@@ -34,12 +34,7 @@ set_env DB_PASSWORD ticket
 set_env MAIL_MAILER log
 set_env TICKET_MFA_REQUIRED_ROLES ''
 
-echo "Chờ MySQL..."
-for i in $(seq 1 90); do
-    php -r 'new PDO("mysql:host=127.0.0.1;dbname=ticket_canhcam", "ticket", "ticket");' 2>/dev/null && break
-    [ "$i" = 90 ] && { echo "MySQL chưa sẵn sàng sau 3 phút."; exit 1; }
-    sleep 2
-done
+bash .devcontainer/wait-db.sh
 
 php artisan config:clear
 php artisan migrate --force
