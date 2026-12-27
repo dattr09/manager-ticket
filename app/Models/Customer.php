@@ -34,13 +34,13 @@ class Customer extends BaseModel
         $this->share_token = self::newShareToken();
     }
 
-    /** 8 ký tự ngẫu nhiên, khoảng 850 tỷ khả năng, bỏ các ký tự dễ nhầm khi gõ lại như 0, o, 1, l, i. */
+    /** 8 ký tự ngẫu nhiên, khoảng 850 tỷ khả năng, bỏ các ký tự dễ nhầm như 0, o, 1, l, i. Luôn có chữ số để không trùng đường dẫn của website. */
     public static function newShareToken(): string
     {
         $alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
         do {
             $token = implode('', array_map(fn () => $alphabet[random_int(0, strlen($alphabet) - 1)], range(1, 8)));
-        } while (static::where('share_token', $token)->exists());
+        } while (! preg_match('/\d/', $token) || static::where('share_token', $token)->exists());
 
         return $token;
     }

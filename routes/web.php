@@ -11,16 +11,6 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
-// Dev: mở bằng link và mã 6 số, không đăng nhập. Chỉ xem và báo Done.
-Route::middleware('throttle:120,1')->prefix('x/{token}')->name('dev.')->group(function () {
-    Route::get('/', [DevController::class, 'show'])->name('show');
-    Route::post('/', [DevController::class, 'unlock'])->name('unlock');
-    Route::post('/tai-khoan', [DevController::class, 'accounts'])->name('accounts');
-    Route::post('/y/{number}/done', [DevController::class, 'markDone'])->name('done')->whereNumber('number');
-    Route::post('/y/{number}/undo', [DevController::class, 'undo'])->name('undo')->whereNumber('number');
-    Route::get('/tep/{attachment}', [DevController::class, 'file'])->name('file')->whereNumber('attachment');
-});
-
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'show'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
@@ -84,4 +74,15 @@ Route::middleware(['auth', 'ready'])->group(function () {
         Route::post('/users/{user?}', [SettingController::class, 'saveUser'])->name('users.save')->whereNumber('user');
         Route::post('/users/{user}/reset-mfa', [SettingController::class, 'resetMfa'])->name('users.reset-mfa');
     });
+});
+
+// Dev: mở bằng link và mã 6 số, không đăng nhập. Chỉ xem và báo Done.
+// Link nằm ngay sau tên miền nên phải khai báo sau mọi đường dẫn khác.
+Route::middleware('throttle:120,1')->prefix('{token}')->where(['token' => '[2-9a-z]{8}'])->name('dev.')->group(function () {
+    Route::get('/', [DevController::class, 'show'])->name('show');
+    Route::post('/', [DevController::class, 'unlock'])->name('unlock');
+    Route::post('/tai-khoan', [DevController::class, 'accounts'])->name('accounts');
+    Route::post('/y/{number}/done', [DevController::class, 'markDone'])->name('done')->whereNumber('number');
+    Route::post('/y/{number}/undo', [DevController::class, 'undo'])->name('undo')->whereNumber('number');
+    Route::get('/tep/{attachment}', [DevController::class, 'file'])->name('file')->whereNumber('attachment');
 });
