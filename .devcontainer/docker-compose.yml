@@ -4,15 +4,18 @@ services:
     build:
       context: .
     command: sleep infinity
-    # Chung mạng với db: MySQL nghe ở 127.0.0.1 và không mở ra ngoài.
-    network_mode: service:db
+    # Không dùng network_mode: service:db. Khi container này không có mạng riêng,
+    # địa chỉ chuyển tiếp của Codespaces báo 502 dù website đang chạy.
+    environment:
+      DEMO_DB_HOST: db
     volumes:
       - ../..:/workspaces:cached
 
+  # Không khai báo ports: chỉ container app nối được tới MySQL.
   db:
     image: mysql:8.0
     restart: unless-stopped
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --bind-address=127.0.0.1
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
       MYSQL_DATABASE: ticket_canhcam
       MYSQL_USER: ticket

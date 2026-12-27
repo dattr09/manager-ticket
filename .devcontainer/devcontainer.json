@@ -4,7 +4,7 @@
   "service": "app",
   "workspaceFolder": "/workspaces/manager-ticket",
   "remoteUser": "vscode",
-  "forwardPorts": [8000],
+  // Không khai báo forwardPorts: cổng được chuyển tiếp khi website đã lắng nghe, tránh lỗi 502.
   "portsAttributes": {
     "8000": { "label": "Website ticket", "onAutoForward": "openBrowser" }
   },

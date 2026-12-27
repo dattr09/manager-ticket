@@ -28,6 +28,7 @@ set_env APP_DEBUG false
 set_env APP_URL "$url"
 set_env SESSION_SECURE_COOKIE "$secure"
 set_env TRUSTED_PROXIES '*'
+set_env DB_HOST "${DEMO_DB_HOST:-127.0.0.1}"
 set_env DB_USERNAME ticket
 set_env DB_PASSWORD ticket
 # Bản thử không gửi thư ra ngoài, chỉ ghi vào storage/logs.
