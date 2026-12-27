@@ -12,7 +12,7 @@ healthy() { curl -fsS -m 10 -o /dev/null http://127.0.0.1:8000/login 2> /dev/nul
 diagnose() {
     echo
     echo "======== CHƯA CHẠY ĐƯỢC ($1) – hãy chụp từ dòng này trở xuống ========"
-    php -r 'try { new PDO("mysql:host=127.0.0.1;dbname=ticket_canhcam", "ticket", "ticket", [PDO::ATTR_TIMEOUT => 3]); echo "MySQL: OK\n"; } catch (Throwable $e) { echo "MySQL: ", $e->getMessage(), "\n"; }'
+    timeout 5 php -r 'try { new PDO("mysql:host=127.0.0.1;dbname=ticket_canhcam", "ticket", "ticket"); echo "MySQL: OK\n"; } catch (Throwable $e) { echo "MySQL: ", $e->getMessage(), "\n"; }' || echo "MySQL: không trả lời"
     echo "Website: HTTP $(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/login)"
     df -h . | tail -1
     echo "-- Cài đặt"; tail -n 12 /tmp/ticket-setup.log 2> /dev/null
