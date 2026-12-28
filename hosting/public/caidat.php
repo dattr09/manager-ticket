@@ -161,6 +161,10 @@ if ($installed) {
             boot_app($root);
             artisan('migrate', array('--force' => true));
             artisan('view:clear', array());
+            // Bỏ bản mã cũ PHP còn giữ trong bộ nhớ, để không chạy lẫn mã cũ và mã mới.
+            if (function_exists('opcache_reset')) {
+                @opcache_reset();
+            }
             page('Đã cập nhật xong', (finish($root) ? '' : alert('warning', 'Hãy xóa tệp <strong>caidat.php</strong> trong thư mục web.'))
                 .alert('success', 'Dữ liệu cũ được giữ nguyên. <a href="/">Mở website</a>'));
         } catch (Throwable $e) {
