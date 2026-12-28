@@ -87,7 +87,9 @@ Chặn ngay tại máy chủ, dùng cùng với danh sách trong Cài đặt. D�
 </IfModule>
 ```
 
-OpenLiteSpeed chỉ đọc lại `.htaccess` khi khởi động lại, và bỏ qua `Require ip`. Gói cập nhật có thể ghi đè tệp này, khi đó phải dán lại. Không dùng khi tên miền chạy qua proxy của Cloudflare mà máy chủ chưa nhận IP thật.
+OpenLiteSpeed chỉ đọc lại `.htaccess` khi khởi động lại, và bỏ qua `Require ip`. Gói cập nhật có thể ghi đè tệp này, khi đó phải dán lại.
+
+Đoạn trên chỉ dành cho tên miền trỏ thẳng về máy chủ. Khi chạy qua Cloudflare phải kiểm tra cả hai: kết nối đến từ dải IP của Cloudflare, và `CF-Connecting-IP` nằm trong danh sách. OpenLiteSpeed có thể thay `REMOTE_ADDR` bằng IP trong header do bất kỳ ai gửi, khi đó IP kết nối thật nằm ở `%{ENV:PROXY_REMOTE_ADDR}`. Nhớ thêm cả dải IPv6 của công ty, xem IP đang dùng ở `/cdn-cgi/trace`.
 
 ## Khi gặp lỗi
 
