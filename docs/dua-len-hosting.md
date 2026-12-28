@@ -73,6 +73,22 @@ Giới hạn áp dụng cho cả link gửi dev, nên dev làm ngoài văn phòn
 
 **Lỡ bị khóa hết, ví dụ công ty đổi IP:** mở File Manager, sửa tệp `ticket-app/.env`, đặt dòng `TICKET_IP_CHECK="false"` (chưa có thì thêm vào cuối tệp). Vào website sửa lại danh sách, rồi đổi thành `"true"`.
 
+### Chặn thêm bằng .htaccess
+
+Chặn ngay tại máy chủ, dùng cùng với danh sách trong Cài đặt. Dán lên trên cùng của `public_html/.htaccess`, mỗi IP một dòng, dấu chấm viết thành `\.`:
+
+```apache
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REMOTE_ADDR} !^203\.0\.113\.5$
+    # Để SSL tự gia hạn được
+    RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+    RewriteRule ^ - [F,L]
+</IfModule>
+```
+
+OpenLiteSpeed chỉ đọc lại `.htaccess` khi khởi động lại, và bỏ qua `Require ip`. Gói cập nhật có thể ghi đè tệp này, khi đó phải dán lại. Không dùng khi tên miền chạy qua proxy của Cloudflare mà máy chủ chưa nhận IP thật.
+
 ## Khi gặp lỗi
 
 | Hiện tượng | Cách xử lý |
