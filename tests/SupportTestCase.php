@@ -5,8 +5,10 @@ namespace Tests;
 use App\Models\Customer;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\AttachmentStore;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 abstract class SupportTestCase extends TestCase
@@ -35,6 +37,14 @@ abstract class SupportTestCase extends TestCase
     protected function customer(string $name = 'Trường học Mẫu'): Customer
     {
         return Customer::where('name', $name)->firstOrFail();
+    }
+
+    /** Tệp đã lưu từ khi biểu mẫu còn nhận tệp. */
+    protected function attach(Ticket $ticket, UploadedFile ...$files): void
+    {
+        foreach ($files as $file) {
+            app(AttachmentStore::class)->store($file, User::firstOrFail(), ['ticket_id' => $ticket->id]);
+        }
     }
 
     /** Trường ngoài phần chung được đưa vào ý đầu tiên. */

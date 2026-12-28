@@ -38,26 +38,10 @@
       });
       add.disabled = all.length >= Number(lines.dataset.max);
     };
-    const showPicked = (input) => {
-      const box = $('[data-picked]', input.closest('[data-row]'));
-      $$('img', box).forEach((img) => URL.revokeObjectURL(img.src));
-      box.replaceChildren(...[...input.files].map((file) => {
-        if (!file.type.startsWith('image/')) { const name = document.createElement('span'); name.textContent = file.name; return name; }
-        const img = document.createElement('img');
-        img.src = URL.createObjectURL(file); img.alt = img.title = file.name;
-        return img;
-      }));
-      if (!input.files.length) return;
-      const drop = document.createElement('button');
-      drop.type = 'button'; drop.className = 'btn btn-sm btn-link p-0'; drop.textContent = 'Bỏ tệp';
-      drop.addEventListener('click', () => { input.value = ''; showPicked(input); });
-      box.append(drop);
-    };
     const addRow = () => {
       const last = rows().at(-1);
       const row = last.cloneNode(true);
       $$('textarea, input', row).forEach((el) => { el.value = ''; });
-      $('[data-picked]', row).replaceChildren();
       // Ý sau thường cùng deadline, mảng và người làm với ý trước.
       $$('select, input[type=date]', last).forEach((el, i) => { $$('select, input[type=date]', row)[i].value = el.value; });
       last.after(row);
@@ -71,7 +55,6 @@
       row.remove(); refresh();
       form.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    lines.addEventListener('change', (e) => { if (e.target.type === 'file') showPicked(e.target); });
     form.addEventListener('draft:drop', () => { rows().slice(1).forEach((row) => row.remove()); refresh(); });
     // Bản nháp có mấy ý thì mở sẵn bấy nhiêu hàng, phần khôi phục bên dưới sẽ điền chữ vào.
     const drafted = Object.keys(store.get('draft:' + form.dataset.draft) ?? {}).map((name) => Number(name.match(/^items\[(\d+)\]/)?.[1] ?? 0));
@@ -163,12 +146,6 @@
     box.scrollIntoView({ block: 'nearest' });
   };
   const submit = (form, button) => {
-    // PHP lặng lẽ bỏ tệp thứ 21 trở đi nên phải chặn trước khi gửi.
-    const files = $$('input[type=file]', form).flatMap((el) => [...el.files]);
-    if (files.length > 20 || files.reduce((sum, f) => sum + f.size, 0) > 50 * 1048576) {
-      showErrors(form, 'Mỗi lần lưu tối đa 20 tệp và 50 MB. Hãy bỏ bớt tệp, lưu xong thì thêm tiếp ở trang của ý.');
-      return;
-    }
     const data = new FormData(form, button || undefined);
     const buttons = $$('button[type=submit], button:not([type])', form);
     const label = button?.textContent;
@@ -179,7 +156,6 @@
     xhr.setRequestHeader('Accept', 'application/json');
     xhr.setRequestHeader('X-Form', '1');
     if (button) button.textContent = 'Đang lưu…';
-    if (files.length && button) xhr.upload.addEventListener('progress', (e) => { if (e.lengthComputable) button.textContent = `Đang tải ${Math.round(e.loaded * 100 / e.total)}%`; });
     const release = () => { buttons.forEach((b) => { b.disabled = false; }); if (button) button.textContent = label; };
     xhr.addEventListener('load', () => {
       let body = {};
@@ -192,7 +168,7 @@
       }
       release();
       if (xhr.status === 419 || xhr.status === 401) return showErrors(form, 'Phiên đăng nhập đã hết hạn. Nội dung được giữ làm bản nháp, hãy tải lại trang và đăng nhập.');
-      if (xhr.status === 413) return showErrors(form, 'Tệp vượt giới hạn của máy chủ. Tối đa 5 tệp, mỗi tệp 10 MB.');
+      if (xhr.status === 413) return showErrors(form, 'Nội dung quá dài so với giới hạn của máy chủ.');
       if (xhr.status === 429) return showErrors(form, 'Bạn thao tác quá nhanh. Hãy chờ một phút rồi thử lại.');
       if (body.errors) return showErrors(form, 'Cần sửa trước khi lưu:', Object.values(body.errors).flat());
       const conflict = xhr.status === 409 ? ['Tải lại trang để xem bản mới nhất. Nội dung bạn gõ được giữ làm bản nháp.'] : [];
@@ -207,19 +183,6 @@
     if (!form.matches('form[data-ajax]')) return;
     e.preventDefault();
     submit(form, e.submitter);
-  });
-
-  // ---- Dán ảnh vào vùng soạn có ô tệp ----
-  document.addEventListener('paste', (e) => {
-    const form = e.target.closest?.('form');
-    const input = form && $('input[type=file][multiple]', e.target.closest('[data-row]') ?? form);
-    const images = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
-    if (!input || !images.length) return;
-    const dt = new DataTransfer();
-    [...input.files].forEach((f) => dt.items.add(f));
-    images.forEach((f, i) => dt.items.add(new File([f], `anh-dan-${Date.now()}-${i}.${f.type.split('/')[1].replace('jpeg', 'jpg')}`, { type: f.type })));
-    input.files = dt.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
   // ---- Chọn là lưu hoặc lọc ngay ----
@@ -276,6 +239,15 @@
     } catch { button.textContent = 'Chưa tải được, bấm lại'; }
   }));
 
+  // ---- Link tới một ý: mở sẵn nội dung ý đó ----
+  const openItem = () => {
+    const item = /^#y\d+$/.test(location.hash) && $(location.hash);
+    const details = item && $('details', item);
+    if (details) { details.open = true; item.scrollIntoView({ block: 'start' }); }
+  };
+  window.addEventListener('hashchange', openItem);
+  openItem();
+
   // ---- Thêm yêu cầu: nhận ra khách từ link hoặc tên, rồi lấy dev của khách ----
   const pick = $('#customer-pick');
   if (pick) {
@@ -286,19 +258,25 @@
     const fresh = $('#customer-new');
     let last = null;
     let turn = 0;
-    const setDevs = (devs) => $$('select[data-people]', form).forEach((people) => {
-      const keep = people.value;
-      $('optgroup[label="Dev của khách"]', people)?.remove();
-      if (devs.length) {
-        const group = document.createElement('optgroup');
-        group.label = 'Dev của khách';
-        group.append(...devs.map((name) => new Option(name, name)));
-        people.options[0].after(group);
-      }
-      const names = [...people.options].map((o) => o.value);
-      // Giữ người đã chọn nếu vẫn hợp lệ, nếu không thì lấy dev đầu tiên của khách.
-      people.value = keep && names.includes(keep) ? keep : (devs[0] ?? '');
-    });
+    const allDevs = JSON.parse(pick.dataset.devs);
+    let autoDev = '';
+    const setDevs = (devs) => {
+      const groups = { 'Dev của khách': devs, 'Dev khác': allDevs.filter((name) => !devs.includes(name)) };
+      $$('select[data-people]', form).forEach((people) => {
+        const keep = people.value;
+        $$('optgroup', people).filter((g) => g.label in groups).forEach((g) => g.remove());
+        Object.entries(groups).filter(([, names]) => names.length).reverse().forEach(([label, names]) => {
+          const group = document.createElement('optgroup');
+          group.label = label;
+          group.append(...names.map((name) => new Option(name, name)));
+          people.options[0].after(group);
+        });
+        // Giữ người đã tự chọn. Người được chọn sẵn theo khách trước thì đổi sang dev đầu tiên của khách này.
+        const valid = [...people.options].some((o) => o.value === keep);
+        people.value = keep && keep !== autoDev && valid ? keep : (devs[0] ?? '');
+      });
+      autoDev = devs[0] ?? '';
+    };
     const reset = () => { found.hidden = true; fresh.hidden = true; nameInput.required = false; nameInput.disabled = true; };
     const look = async () => {
       const q = input.value.trim();

@@ -16,7 +16,7 @@ class RenewalReminder
     {
         $custom = preg_split('/[\s,;]+/', (string) Setting::read('reminder_emails'), -1, PREG_SPLIT_NO_EMPTY);
 
-        return $custom ?: User::active()->orderBy('id')->pluck('email')->all();
+        return $custom ?: User::support()->orderBy('id')->pluck('email')->all();
     }
 
     /** Lỗi gửi thư được ném ra ngoài, mốc chưa ghi nhận nên lượt chạy sau gửi lại. */

@@ -1,6 +1,6 @@
 # Cánh Cam Ticket
 
-Website cho team Support: ghi yêu cầu của khách từ email, điện thoại, Zalo, tổng hợp gửi dev, theo dõi trạng thái và nhắc hạn bảo trì, hosting, domain, SSL. Dev không cần tài khoản, mở phiếu bằng link và mã 6 số chung rồi bấm Done khi xong.
+Website cho team Support: ghi yêu cầu của khách từ email, điện thoại, Zalo, tổng hợp gửi dev, theo dõi trạng thái và nhắc hạn bảo trì, hosting, domain, SSL. Dev có tài khoản riêng, chỉ thấy phiếu của khách được giao và bấm Done khi xong.
 
 [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md)
 
@@ -11,10 +11,10 @@ Laravel 13, Blade, Bootstrap 5.3, MySQL hoặc MariaDB. Không cần Node.js, kh
 | Thành phần | Phiên bản |
 |---|---|
 | PHP | 8.3 trở lên, có `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `xml`, `curl`. Chạy kiểm thử cần thêm `gd` |
-| Cơ sở dữ liệu | MySQL 8.0 hoặc MariaDB 10.11 |
+| Cơ sở dữ liệu | MySQL 8.0 trở lên hoặc MariaDB 10.6 trở lên |
 | Composer | 2 |
 
-Bộ kiểm thử đã chạy trên PHP 8.3.6 với MariaDB 10.11.14 và MySQL 8.0.46.
+Bộ kiểm thử đã chạy trên PHP 8.3.6 với MariaDB 10.6.28, 10.11.14 và MySQL 8.0.46.
 
 ## Cài trên máy cá nhân
 
@@ -34,7 +34,7 @@ php artisan serve
 
 Mở <http://localhost:8000>. Ở cửa sổ khác, chạy `php artisan schedule:work` nếu muốn thử nhắc hạn. Mặc định `MAIL_MAILER=log`, thư chỉ ghi vào `storage/logs`.
 
-`DemoSeeder` tạo ba khách giả và hai tài khoản `admin@canhcam.example`, `support@canhcam.example`, mật khẩu `CanhCam-Demo-2026`. Seeder này từ chối chạy trên production.
+`DemoSeeder` tạo ba khách giả và các tài khoản `admin@canhcam.example`, `support@canhcam.example`, dev `an@canhcam.example`, `binh@canhcam.example`, mật khẩu `CanhCam-Demo-2026`. Seeder này từ chối chạy trên production.
 
 Chạy kiểm thử (dùng cơ sở dữ liệu `ticket_test`, dữ liệu trong đó bị xóa mỗi lần chạy):
 
@@ -42,7 +42,13 @@ Chạy kiểm thử (dùng cơ sở dữ liệu `ticket_test`, dữ liệu trong
 php artisan test
 ```
 
-## Cài staging và production
+## Đưa lên hosting không có SSH
+
+`hosting/build-zip.sh <tệp zip đích>` đóng gói bản production từ commit hiện tại, có sẵn thư viện và trang cài đặt qua trình duyệt. Mã nguồn nằm trong `ticket-app`, ngoài thư mục web. Mỗi gói có một mã cài đặt riêng nên không đưa file zip lên kho này. [Hướng dẫn từng bước](docs/dua-len-hosting.md).
+
+Gói cài từ zip không lưu đệm cấu hình, sửa `ticket-app/.env` là có hiệu lực ngay.
+
+## Cài staging và production bằng dòng lệnh
 
 1. Tạo cơ sở dữ liệu và người dùng MySQL chỉ có quyền trên cơ sở dữ liệu đó.
 2. Đưa mã nguồn lên, chạy `composer install --no-dev --optimize-autoloader`.
@@ -57,7 +63,7 @@ php artisan test
    | `MAIL_MAILER` | `smtp` hoặc `log` | `smtp` |
 
 4. Chạy `php artisan migrate --force`, rồi `php artisan db:seed --class=SetupSeeder --force` để tạo các mảng A, D, E, F.
-5. Tạo quản trị viên đầu tiên: `php artisan ticket:create-admin ten@congty.vn --name="Họ tên"`. Lệnh hỏi mật khẩu tạm, lần đăng nhập đầu phải đổi. Nên bật thêm xác thực hai lớp ở trang Tài khoản và bảo mật.
+5. Tạo quản trị viên đầu tiên: `php artisan ticket:create-admin ten@congty.vn --name="Họ tên"`. Lệnh hỏi mật khẩu tạm, lần đăng nhập đầu phải đổi.
 6. Trỏ gốc web vào thư mục `public/`, **không** trỏ vào thư mục dự án. Cho tiến trình web quyền ghi `storage/` và `bootstrap/cache/`.
 7. Tối ưu: `php artisan optimize`. Mỗi lần sửa `.env` phải chạy lại lệnh này.
 
@@ -118,8 +124,10 @@ php artisan up
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `TICKET_MFA_REQUIRED` | `false` | `true` thì mọi tài khoản Support phải bật xác thực hai lớp |
+| `TICKET_MFA` | `false` | `false` thì tắt hẳn xác thực hai lớp. `true` thì Support tự bật được ở trang Tài khoản và bảo mật |
+| `TICKET_MFA_REQUIRED` | `false` | Khi `TICKET_MFA` bật, `true` thì mọi tài khoản Support phải bật xác thực hai lớp |
 | `TICKET_OUTBOUND_PAUSED` | `false` | `true` thì dừng thư nhắc hạn |
+| `TICKET_IP_CHECK` | `true` | `false` thì bỏ qua danh sách IP được phép trong trang Cài đặt, dùng khi lỡ khóa hết mọi người |
 | `TRUSTED_PROXIES` | trống | IP của proxy đứng trước ứng dụng. Cần đặt đúng để giới hạn nhập sai mã tính theo IP thật |
 
 Các biến còn lại trong `.env.example` là cấu hình chuẩn của Laravel. Thư nhắc hạn và thư đặt lại mật khẩu đi qua `MAIL_*`. Thử bằng nút Gửi thư thử cho tôi ở trang Cài đặt.
@@ -132,7 +140,7 @@ Các biến còn lại trong `.env.example` là cấu hình chuẩn của Larave
 
 - Mỗi gói gồm dữ liệu MySQL, tệp đính kèm và mã SHA-256. Gói cũ hơn 30 ngày trong thư mục đích bị xóa, đổi bằng `BACKUP_KEEP_DAYS`, đặt `0` để giữ tất cả.
 - Gói **chưa được mã hóa** và nằm cùng máy chủ. Hãy chép sang nơi khác có mã hóa.
-- Lưu riêng `APP_KEY` trong kho bí mật. Mất khóa này thì tài khoản CMS, hosting của khách, support note và mã 6 số không đọc được nữa.
+- Lưu riêng `APP_KEY` trong kho bí mật. Mất khóa này thì tài khoản CMS, hosting của khách và support note không đọc được nữa.
 
 Phục hồi, nên thử ở một máy khác trước. Cơ sở dữ liệu đích bị thay thế toàn bộ:
 

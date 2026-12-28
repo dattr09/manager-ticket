@@ -6,10 +6,13 @@
         <div class="stack">
             @foreach($groups as $heading => $tickets)
             <section class="sheet"><header><h2>{{ $heading }}</h2></header><div class="rows">
-                @foreach($tickets as $t)
-                <div class="pick"><input class="form-check-input" type="checkbox" name="ids[]" value="{{ $t->id }}" id="t{{ $t->id }}" checked>
-                    <label class="wrap" for="t{{ $t->id }}"><strong>{{ $t->customer->name }}, ý {{ $t->number }}</strong> {{ $t->title(110) }}<span class="d-block small text-secondary">{{ collect([$t->assignee ?: 'Chưa có người làm', $t->deadline ? 'deadline '.$t->deadline->format('d/m') : null, $t->report_note])->filter()->join(' · ') }}</span></label>
+                @foreach($tickets->groupBy('customer_id') as $items)
+                <div><a class="fw-semibold" href="{{ route('customers.show', $items->first()->customer) }}">{{ $items->first()->customer->name }}</a>
+                @foreach($items as $t)
+                <div class="pick mt-2"><input class="form-check-input" type="checkbox" name="ids[]" value="{{ $t->id }}" id="t{{ $t->id }}" checked>
+                    <label class="wrap" for="t{{ $t->id }}"><strong>Ý {{ $t->number }}</strong> {{ $t->title(110) }}<span class="d-block small text-secondary">{{ collect([$t->assignee ?: 'Chưa có người làm', $t->deadline ? 'deadline '.$t->deadline->format('d/m') : null, $t->report_note])->filter()->join(' · ') }}</span></label>
                     <div class="text-end"><x-st :status="$t->status" /><a class="d-block small" href="{{ route('tickets.show', $t) }}">Sửa</a></div></div>
+                @endforeach</div>
                 @endforeach</div></section>
             @endforeach
         </div>
@@ -20,9 +23,4 @@
         </div></section>
     </form>
     @endif
-    <section class="sheet mt-3 form-page"><header><h2>Mã mở link</h2></header><div class="in">
-        <p>Dev nhập mã <strong class="code num">{{ $code }}</strong> để mở link của mọi khách. Đổi mã thì ai cũng phải nhập lại mã mới.</p>
-        <form method="post" action="{{ route('report.code') }}" data-ajax data-confirm="Đổi mã? Dev đang mở link sẽ phải nhập mã mới." class="d-flex flex-wrap gap-2 align-items-end" autocomplete="off">@csrf
-            <x-f name="access_code" label="Mã mới" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="Để trống để tạo ngẫu nhiên" data-no-draft="1" /><button class="btn btn-outline-secondary">Đổi mã</button></form>
-    </div></section>
 </x-layout>

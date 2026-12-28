@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Rules\SafeUrl;
 use App\Services\AttachmentStore;
 use App\Services\Audit;
+use App\Services\DevAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -36,15 +37,18 @@ class TicketController extends Controller
             });
         $counts = (clone $base)->toBase()->selectRaw('status, COUNT(*) total')->groupBy('status')->pluck('total', 'status');
         $late = (clone $base)->open()->where('deadline', '<', $today)->count();
-        $tickets = (clone $base)->with(['customer', 'group'])->withCount('files')
+        $listed = (clone $base)
             ->when($status === 'open', fn ($q) => $q->open())
             ->when($status === 'late', fn ($q) => $q->open()->where('deadline', '<', $today))
-            ->when(! in_array($status, ['open', 'late', 'all'], true), fn ($q) => $q->where('status', $status))
-            ->when(in_array($status, ['all', 'done', 'cancelled'], true), fn ($q) => $q->latest('updated_at'), fn ($q) => $q->orderByRaw('deadline IS NULL')->orderBy('deadline'))
-            ->orderByDesc('id')->paginate(50)->withQueryString();
+            ->when(! in_array($status, ['open', 'late', 'all'], true), fn ($q) => $q->where('status', $status));
+        // Mỗi khách một dòng, phân trang theo khách.
+        $rows = (clone $listed)->toBase()->select('customer_id')->selectRaw('COUNT(*) total')->groupBy('customer_id')
+            ->when(in_array($status, ['all', 'done', 'cancelled'], true), fn ($q) => $q->orderByRaw('MAX(updated_at) DESC'), fn ($q) => $q->orderByRaw('MIN(deadline) IS NULL, MIN(deadline)'))
+            ->orderByRaw('MAX(id) DESC')->paginate(30)->withQueryString();
+        $tickets = (clone $listed)->with(['customer', 'group'])->whereIn('customer_id', $rows->pluck('customer_id'))->orderBy('number')->get()->groupBy('customer_id');
 
         return view('tickets.index', [
-            'tickets' => $tickets, 'status' => $status, 'counts' => $counts, 'late' => $late, 'filter' => $filter,
+            'rows' => $rows, 'tickets' => $tickets, 'status' => $status, 'counts' => $counts, 'late' => $late, 'filter' => $filter,
             'groups' => DevGroup::options(), 'assignees' => $this->assignees(),
         ]);
     }
@@ -53,11 +57,11 @@ class TicketController extends Controller
     {
         $customer = Customer::find($request->integer('customer'));
 
-        return view('tickets.create', ['customer' => $customer, 'customers' => Customer::where('is_active', true)->orderBy('name')->pluck('name'), 'groups' => DevGroup::options(), 'people' => $this->people($customer, null)]);
+        return view('tickets.create', ['customer' => $customer, 'customers' => Customer::where('is_active', true)->orderBy('name')->pluck('name'), 'groups' => DevGroup::options(), 'people' => $this->people($customer, null), 'devs' => app(DevAccess::class)->accountNames()]);
     }
 
     /** Một khách, nhiều ý. Lưu hết hoặc không lưu ý nào. */
-    public function store(Request $request, AttachmentStore $files)
+    public function store(Request $request)
     {
         // Ngày gửi luôn là hôm nay và trạng thái luôn là Mới nên không nhận từ biểu mẫu.
         $rules = collect($this->rules())->mapWithKeys(fn ($rule, $field) => ["items.*.$field" => $rule])->all();
@@ -65,7 +69,7 @@ class TicketController extends Controller
             'customer' => ['required', 'string', 'max:1000'], 'customer_name' => ['nullable', 'string', 'max:191'], 'source' => $this->sourceRule(),
             'items' => ['required', 'array', 'max:'.config('ticketing.max_items')], 'items.*' => ['array'],
         ] + $rules);
-        [$customer, $new, $numbers] = DB::transaction(function () use ($request, $files, $data) {
+        [$customer, $new, $numbers] = DB::transaction(function () use ($request, $data) {
             $customer = Customer::locate($data['customer']);
             $new = $customer === null;
             $customer ??= $this->newCustomer($data['customer'], $data['customer_name'] ?? null);
@@ -74,9 +78,8 @@ class TicketController extends Controller
             $number = (int) $customer->tickets()->max('number');
             $numbers = [];
             foreach ($data['items'] as $item) {
-                $ticket = new Ticket(array_diff_key($item, ['files' => 1]) + ['source' => $data['source'], 'received_on' => vn(now(), 'Y-m-d'), 'customer_id' => $customer->id, 'number' => ++$number, 'created_by' => $request->user()->id]);
+                $ticket = new Ticket($item + ['source' => $data['source'], 'received_on' => vn(now(), 'Y-m-d'), 'customer_id' => $customer->id, 'number' => ++$number, 'created_by' => $request->user()->id]);
                 $ticket->save();
-                $this->attach($request, $ticket, $files, $item['files'] ?? []);
                 $ticket->log('Thêm yêu cầu');
                 $numbers[] = $number;
             }
@@ -93,27 +96,24 @@ class TicketController extends Controller
         return view('tickets.show', ['ticket' => $ticket->load(['customer', 'files', 'logs.user']), 'groups' => DevGroup::options($ticket->dev_group_id), 'people' => $this->people($ticket->customer, $ticket->assignee)]);
     }
 
-    public function update(Request $request, Ticket $ticket, AttachmentStore $files)
+    public function update(Request $request, Ticket $ticket)
     {
         $data = $request->validate([
             'version' => ['required', 'integer'], 'received_on' => ['required', 'date_format:Y-m-d'], 'source' => $this->sourceRule(), 'status' => ['required', Rule::in(array_keys(config('ticketing.statuses')))],
             'dev_note' => ['nullable', 'string', 'max:10000'], 'report_note' => ['nullable', 'string', 'max:150'],
         ] + $this->rules());
-        DB::transaction(function () use ($request, $ticket, $files, $data) {
+        DB::transaction(function () use ($request, $ticket, $data) {
             $ticket = Ticket::whereKey($ticket->id)->lockForUpdate()->first();
             if ((int) $ticket->updated_at->timestamp !== $request->integer('version')) {
                 throw BusinessException::conflict('Yêu cầu vừa được người khác sửa.');
             }
             $before = clone $ticket;
-            $ticket->fill(array_diff_key($data, ['status' => 1, 'version' => 1, 'files' => 1]));
+            $ticket->fill(array_diff_key($data, ['status' => 1, 'version' => 1]));
             $ticket->moveTo($data['status']);
             $changed = $this->describe($before, $ticket);
             $ticket->save();
-            $added = $this->attach($request, $ticket, $files, $data['files'] ?? []);
-            foreach ([$changed, $added ? "Thêm $added tệp" : null] as $line) {
-                if ($line) {
-                    $ticket->log($line);
-                }
+            if ($changed) {
+                $ticket->log($changed);
             }
         });
 
@@ -159,22 +159,12 @@ class TicketController extends Controller
             'content' => ['required', 'string', 'max:20000'], 'deadline' => ['nullable', 'date_format:Y-m-d'], 'error_url' => ['nullable', 'string', 'max:1000', new SafeUrl],
             'dev_group_id' => ['nullable', 'integer', 'exists:dev_groups,id'], 'assignee' => ['nullable', 'string', 'max:100'], 'effort' => ['nullable', 'string', 'max:60'],
             'support_note' => ['nullable', 'string', 'max:10000'],
-            'files' => ['nullable', 'array', 'max:'.config('ticketing.attachments.max_files')], 'files.*' => ['file', 'max:'.config('ticketing.attachments.max_kb')],
         ];
     }
 
     private function sourceRule(): array
     {
         return ['required', Rule::in(array_keys(config('ticketing.sources')))];
-    }
-
-    private function attach(Request $request, Ticket $ticket, AttachmentStore $files, array $uploads): int
-    {
-        foreach ($uploads as $upload) {
-            $files->store($upload, $request->user(), ['ticket_id' => $ticket->id]);
-        }
-
-        return count($uploads);
     }
 
     private function describe(Ticket $before, Ticket $after): ?string
@@ -223,13 +213,19 @@ class TicketController extends Controller
     }
 
     /**
-     * Người có thể thực hiện: dev của khách và team Support. Tên đang ghi mà không còn trong danh sách vẫn được giữ.
+     * Người có thể thực hiện: dev của khách, team Support và các tài khoản dev khác. Tên đang ghi mà không còn trong danh sách vẫn được giữ.
      *
      * @return array<string, list<string>>
      */
     private function people(?Customer $customer, ?string $current): array
     {
-        $groups = ['Dev của khách' => $customer?->devNames() ?? [], 'Team Support' => User::active()->orderBy('name')->pluck('name')->all()];
+        $access = app(DevAccess::class);
+        $devs = $access->assignable($customer);
+        $groups = [
+            'Dev của khách' => $devs,
+            'Dev khác' => $access->missing($access->accountNames(), $devs),
+            'Team Support' => User::support()->orderBy('name')->pluck('name')->all(),
+        ];
         if ($current && ! in_array($current, array_merge(...array_values($groups)), true)) {
             $groups['Đang ghi'] = [$current];
         }

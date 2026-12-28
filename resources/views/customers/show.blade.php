@@ -8,21 +8,31 @@
             @if($all)<a href="{{ route('customers.show', $customer) }}">Chỉ xem đang mở</a>@elseif($hidden)<a href="{{ route('customers.show', [$customer, 'all' => 1]) }}">Xem cả {{ $hidden }} yêu cầu đã xong hoặc hủy</a>@endif</header>
             @if($tickets->isEmpty())<p class="in mb-0">Không có yêu cầu nào đang mở.</p>
             @else
-            <table class="table tickets"><thead><tr><th>STT</th><th>Yêu cầu</th><th>Ngày gửi</th><th>Deadline</th><th>Mảng, người làm</th><th>Số giờ</th><th>Trạng thái</th></tr></thead><tbody>
+            <div class="rows">
             @foreach($tickets as $t)@php($t->setRelation('customer', $customer))
-                <tr><td class="num"><span class="d-md-none">Ý </span>{{ $t->number }}</td>
-                <td class="wrap"><a class="subject" href="{{ route('tickets.show', $t) }}">{{ $t->title(220) }}</a><div class="small text-secondary">{{ collect([$t->files_count ? $t->files_count.' tệp' : null, $t->report_note])->filter()->join(' · ') }}</div></td>
-                <td class="num">{{ $t->received_on->format('d/m/Y') }}</td><td><x-deadline :ticket="$t" /></td>
-                <td>{{ $t->assignee ?: 'Chưa có người làm' }}<div class="small text-secondary">{{ $t->group?->name ?? 'Chưa chọn mảng' }}</div></td><td>{{ $t->effort ?: '—' }}</td>
-                <td class="col-status"><x-status-form :ticket="$t" /></td></tr>
-            @endforeach</tbody></table>
+                <div class="item" id="y{{ $t->number }}">
+                    <details @if($tickets->count() === 1) open @endif><summary><span class="n num">Ý {{ $t->number }}</span><span class="wrap"><strong>{{ $t->title(160) }}</strong>
+                        <span class="d-block small text-secondary">{{ collect([$t->assignee ?: 'Chưa có người làm', $t->group?->name ?? 'Chưa chọn mảng', 'gửi '.$t->received_on->format('d/m/Y'), label('sources', $t->source), $t->files->isNotEmpty() ? $t->files->count().' tệp' : null, $t->effort, $t->report_note])->filter()->join(' · ') }}@if($t->deadline) · deadline <x-deadline :ticket="$t" />@endif</span></span></summary>
+                        <div class="body">
+                            <x-rich :text="$t->content" />
+                            @if($t->error_url)<p class="mb-0 mt-2">Link lỗi: <x-link :url="$t->error_url" /></p>@endif
+                            @if($t->files->isNotEmpty())<div class="shots" data-gallery>@foreach($t->files as $file)<a href="{{ route('files.show', $file) }}" target="_blank" @if($file->isImage()) data-zoom="{{ $file->original_name }}" @endif>@if($file->isImage())<img src="{{ route('files.show', $file) }}" alt="{{ $file->original_name }}" loading="lazy">@else{{ $file->original_name }}@endif</a>@endforeach</div>@endif
+                            @if($t->support_note)<h3 class="mt-3">Support note</h3><x-rich :text="$t->support_note" />@endif
+                            @if($t->dev_note)<h3 class="mt-3">Kỹ thuật note</h3><x-rich :text="$t->dev_note" />@endif
+                            <a class="btn btn-sm btn-outline-secondary mt-3" href="{{ route('tickets.show', $t) }}">Sửa, xem lịch sử</a>
+                        </div></details>
+                    <x-status-form :ticket="$t" />
+                </div>
+            @endforeach
+            </div>
             @endif
         </section>
         <div class="row g-3">
             <div class="col-lg-6"><section class="sheet h-100"><header><h2>Link cho dev</h2></header><div class="in d-grid gap-3">
                 @if($customer->is_active)
                 <div class="input-group"><input class="form-control" id="share" readonly value="{{ $customer->shareUrl() }}" aria-label="Link cho dev"><button class="btn btn-outline-secondary" type="button" data-copy="#share">Sao chép</button></div>
-                <div>Mã mở: <strong class="code num">{{ $code }}</strong> <span class="text-secondary">(chung cho mọi link)</span></div>
+                <div class="small text-secondary">Dev phải đăng nhập, và chỉ mở được khi có tên trong mục Dev của khách hoặc đang được giao một ý.</div>
+                @if($withoutAccount)<div class="notice small">Chưa có tài khoản đăng nhập: {{ implode(', ', $withoutAccount) }}.@if(auth()->user()->is_admin) <a href="{{ route('users.create', ['role' => 'dev', 'name' => $withoutAccount[0]]) }}">Tạo tài khoản dev</a>@else Nhờ quản trị viên tạo.@endif</div>@endif
                 <div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{{ $customer->shareUrl() }}" target="_blank">Xem trang dev thấy</a>
                 <form method="post" action="{{ route('customers.share', $customer) }}" data-ajax data-confirm="Đổi link? Link đã gửi trước đây sẽ không mở được nữa.">@csrf<button class="btn btn-sm btn-outline-secondary">Đổi link</button></form></div>
                 @else<p class="mb-0">Khách đã ngừng chăm sóc nên link không mở được.</p>@endif

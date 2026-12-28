@@ -20,7 +20,7 @@ class EnsureAccountReady
             return $request->expectsJson() ? response()->json(['message' => 'Tài khoản đã bị khóa.'], 401) : redirect()->route('login')->with('error', 'Tài khoản đã bị khóa.');
         }
         if ($user->must_change_password && ! $request->routeIs('account.*', 'logout')) {
-            return redirect()->route('account.show')->with('error', 'Hãy đổi mật khẩu tạm trước khi tiếp tục.');
+            return redirect()->guest(route('account.show'))->with('error', 'Hãy đổi mật khẩu tạm trước khi tiếp tục.');
         }
         if ($user->needsMfa() && ! $user->mfa_confirmed_at && ! $request->routeIs('account.*', 'logout')) {
             return redirect()->route('account.show')->with('error', 'Bạn cần bật xác thực hai lớp trước khi tiếp tục.');

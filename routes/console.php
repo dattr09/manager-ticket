@@ -55,10 +55,11 @@ Artisan::command('ticket:clean-images', function (ImageCleaner $cleaner) {
     $this->info($done === null ? 'Chưa tới hạn, lần dọn kế tiếp: '.vn($cleaner->nextAutoAt()).'.' : "Đã dọn {$done['count']} ảnh, ".mb_size($done['size']).'.');
 })->purpose('Dọn ảnh cũ của yêu cầu đã phản hồi khách hoặc đã hủy');
 
+// Gọi lệnh ngay trong tiến trình của cron, vì nhiều hosting chặn proc_open nên không mở được tiến trình con.
 // Để trang Cài đặt biết cron có đang chạy hay không.
 Schedule::call(fn () => Setting::put('last_schedule_at', vn(now(), 'Y-m-d H:i:s')))->everyMinute();
 // Chạy nhiều lần trong giờ làm để gửi bù khi máy chủ thư lỗi. Mỗi mốc của một hạn chỉ gửi một thư.
-Schedule::command('ticket:remind')->hourly()->between('8:00', '17:30')->timezone(config('ticketing.timezone'))->withoutOverlapping(10);
+Schedule::call(fn () => Artisan::call('ticket:remind'))->name('ticket:remind')->hourly()->between('8:00', '17:30')->timezone(config('ticketing.timezone'))->withoutOverlapping(10);
 // Mỗi giờ xem đã đủ 30 ngày kể từ lần dọn gần nhất chưa.
-Schedule::command('ticket:clean-images')->hourly()->withoutOverlapping(30);
-Schedule::command('auth:clear-resets')->daily();
+Schedule::call(fn () => Artisan::call('ticket:clean-images'))->name('ticket:clean-images')->hourly()->withoutOverlapping(30);
+Schedule::call(fn () => Artisan::call('auth:clear-resets'))->name('auth:clear-resets')->daily();

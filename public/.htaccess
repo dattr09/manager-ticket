@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Không cho tải tệp ẩn như .user.ini, trừ .well-known dùng để cấp SSL
+    RewriteRule ^\.(?!well-known/) - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

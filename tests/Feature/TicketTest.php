@@ -40,10 +40,9 @@ class TicketTest extends SupportTestCase
     {
         $this->support()->post('/tickets', $this->ticketInput())->assertRedirect();
         $customer = $this->customer('Khách Mới');
-        $this->support()->post('/tickets', $this->ticketInput(['customer' => ' khách mới ', 'items' => [['content' => 'Ý hai', 'deadline' => '2027-01-05', 'effort' => '2h'], ['content' => 'Ý ba', 'assignee' => 'Support demo', 'files' => [UploadedFile::fake()->image('ba.png')]]]]))
+        $this->support()->post('/tickets', $this->ticketInput(['customer' => ' khách mới ', 'items' => [['content' => 'Ý hai', 'deadline' => '2027-01-05', 'effort' => '2h'], ['content' => 'Ý ba', 'assignee' => 'Support demo']]]))
             ->assertRedirect(route('customers.show', $customer))->assertSessionHas('success', 'Đã lưu ý 2, 3 của Khách Mới.');
         $this->assertSame([1, 2, 3], $customer->tickets()->orderBy('number')->pluck('number')->all());
-        $this->assertSame('ba.png', $customer->tickets()->where('number', 3)->first()->files()->sole()->original_name);
         $this->get(route('tickets.create', ['customer' => $customer->id]))->assertSee('value="Khách Mới"', false);
         // Tên khác dấu là khách khác.
         $this->support()->post('/tickets', $this->ticketInput(['customer' => 'Khach Moi']));
@@ -90,16 +89,36 @@ class TicketTest extends SupportTestCase
         $this->assertSame('Bản mới', $ticket->refresh()->content);
     }
 
-    public function test_files_are_checked_shown_and_deleted(): void
+    public function test_forms_take_no_files_but_old_ones_still_open_and_delete(): void
     {
-        $this->support()->post('/tickets', $this->ticketInput(['files' => [UploadedFile::fake()->image('loi.png', 40, 40)]]))->assertSessionHasNoErrors();
+        $this->support()->get('/tickets/create')->assertOk()->assertDontSee('type="file"', false)->assertDontSee('error_url');
+        $this->post('/tickets', $this->ticketInput(['files' => [UploadedFile::fake()->image('moi.png')]]))->assertSessionHasNoErrors();
+        $this->assertSame(0, Attachment::count());
+
+        $ticket = $this->customer()->tickets()->firstOrFail();
+        $this->get("/tickets/{$ticket->id}")->assertOk()->assertDontSee('type="file"', false)->assertDontSee('đã lưu trước đây')->assertDontSee('error_url');
+        $ticket->update(['error_url' => 'https://loi.example.com']);
+        $this->attach($ticket, UploadedFile::fake()->image('loi.png', 40, 40));
         $file = Attachment::firstOrFail();
-        $this->support()->get("/files/{$file->id}")->assertOk()->assertHeader('Content-Type', 'image/png');
-        $this->support()->delete("/files/{$file->id}")->assertRedirect();
+        $this->get("/tickets/{$ticket->id}")->assertSee('loi.png')->assertSee('https://loi.example.com');
+        $this->get("/customers/{$ticket->customer_id}")->assertSee('loi.png');
+        $this->get("/files/{$file->id}")->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->delete("/files/{$file->id}")->assertRedirect();
         Storage::disk('local')->assertMissing('attachments/'.$file->storage_key);
-        $before = Ticket::count();
-        $this->support()->post('/tickets', $this->ticketInput(['files' => [UploadedFile::fake()->createWithContent('hack.png', '<?php echo 1;')]]))->assertSessionHas('error');
-        $this->assertSame($before, Ticket::count());
+    }
+
+    public function test_list_shows_one_row_per_customer(): void
+    {
+        $page = $this->support()->get('/')->assertOk();
+        $this->assertSame(3, $page->viewData('rows')->total());
+        $school = $this->customer();
+        $page->assertSee("/customers/{$school->id}#y1", false)->assertSee("/customers/{$school->id}#y4", false)->assertSee('2 ý');
+        // Lọc thì chỉ hiện các ý khớp.
+        $page = $this->get('/?assignee=Châu')->assertOk();
+        $this->assertSame([2], $page->viewData('tickets')->flatten()->pluck('number')->all());
+        $this->get('/?status=done')->assertOk()->assertSee("/customers/{$school->id}?all=1#y3", false);
+        // Trang khách có đủ nội dung từng ý.
+        $this->get("/customers/{$school->id}")->assertOk()->assertSeeInOrder(['id="y1"', 'id="y2"', 'id="y4"'], false)->assertDontSee('id="y3"', false)->assertSee('cần thêm khóa kết nối');
     }
 
     public function test_customer_text_is_escaped_and_links_open_safely(): void

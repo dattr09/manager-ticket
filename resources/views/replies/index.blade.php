@@ -19,6 +19,6 @@
             </form></section>
     @empty<section class="sheet"><p class="in mb-0">Không có việc nào chờ phản hồi. Khi dev bấm Done, yêu cầu sẽ hiện ở đây.</p></section>
     @endforelse
-    @if($recent->isNotEmpty())<section class="sheet"><header><h2>Đã phản hồi trong 7 ngày qua</h2></header><div class="rows">@foreach($recent as $t)<div class="d-flex flex-wrap justify-content-between gap-2"><a class="wrap" href="{{ route('tickets.show', $t) }}">{{ $t->customer->name }}, ý {{ $t->number }}: {{ $t->title(90) }}</a><span class="small text-secondary num">{{ vn($t->done_at) }}</span></div>@endforeach</div></section>@endif
+    @if($recent->isNotEmpty())<section class="sheet"><header><h2>Đã phản hồi trong 7 ngày qua</h2></header><div class="rows">@foreach($recent->groupBy('customer_id') as $items)<div><div class="d-flex flex-wrap justify-content-between gap-2"><a class="fw-semibold" href="{{ route('customers.show', [$items->first()->customer, 'all' => 1]) }}">{{ $items->first()->customer->name }}</a><span class="small text-secondary num">{{ vn($items->max('done_at')) }}</span></div><x-items :tickets="$items->sortBy('number')" :url="route('customers.show', [$items->first()->customer, 'all' => 1])" /></div>@endforeach</div></section>@endif
     </div>
 </x-layout>

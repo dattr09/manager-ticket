@@ -4,8 +4,13 @@ return [
     'timezone' => env('TICKET_TIMEZONE', 'Asia/Ho_Chi_Minh'),
     // Mật khẩu các tài khoản mẫu do DemoSeeder tạo. Để trống thì dùng mật khẩu ghi trong README.
     'demo_password' => env('DEMO_PASSWORD'),
-    // true: mọi tài khoản phải bật xác thực hai lớp trước khi dùng.
+    // false: tắt hẳn xác thực hai lớp, kể cả với tài khoản từng bật. true: Support tự bật ở trang Tài khoản và bảo mật.
+    'mfa' => (bool) env('TICKET_MFA', false),
+    // Chỉ có tác dụng khi mfa là true. true: mọi tài khoản Support phải bật trước khi dùng.
     'mfa_required' => (bool) env('TICKET_MFA_REQUIRED', false),
+
+    // false: bỏ qua danh sách IP được phép trong trang Cài đặt. Dùng khi lỡ khóa hết mọi người.
+    'ip_check' => (bool) env('TICKET_IP_CHECK', true),
 
     'mail' => [
         // Dừng thư nhắc hạn. Bật khi phục hồi bản sao hoặc diễn tập.
@@ -20,8 +25,6 @@ return [
         'image_days' => 10,
         // Số ngày giữa hai lần dọn tự động, tính lại từ lần dọn gần nhất kể cả dọn tay.
         'image_cycle_days' => 30,
-        'max_files' => 5,
-        'max_kb' => 10 * 1024,
         'types' => [
             'png' => ['image/png'],
             'jpg' => ['image/jpeg'],

@@ -7,4 +7,4 @@
 <x-f col="col-md-6" name="assignee" label="Nhân sự thực hiện" type="select" empty="Chưa chọn">
     @foreach($people as $group => $names)<optgroup label="{{ $group }}">@foreach($names as $name)<option value="{{ $name }}" @selected($name === $ticket->assignee)>{{ $name }}</option>@endforeach</optgroup>@endforeach
 </x-f>
-<x-f col="col-12" name="files" label="Ảnh, tệp đính kèm" type="file" hint="Có thể dán ảnh chụp từ Zalo (Ctrl+V hoặc ⌘V) vào ô bất kỳ. Tối đa 5 tệp mỗi lần, mỗi tệp 10 MB." />
+

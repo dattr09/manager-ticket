@@ -12,7 +12,6 @@
     </div>
     @if($t->isWithDev())
         <form method="post" action="{{ route('dev.done', [$customer->share_token, $t->number]) }}" class="in border-top done-form" autocomplete="off">@csrf
-            <input class="form-control" name="dev_name" required maxlength="100" value="{{ $devName ?? $t->assignee }}" placeholder="Tên của bạn" aria-label="Tên của bạn">
             <input class="form-control" name="done_note" maxlength="1000" placeholder="Ghi chú cho Support (không bắt buộc)" aria-label="Ghi chú cho Support">
             <button class="btn btn-primary">Done</button></form>
     @elseif($t->status === 'dev_done')

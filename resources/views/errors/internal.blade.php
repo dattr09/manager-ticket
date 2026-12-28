@@ -1,0 +1,1 @@
+@include('errors.layout', ['title' => 'Website chỉ mở trong mạng nội bộ', 'text' => "Hãy dùng mạng của công ty rồi mở lại. Nếu bạn đang ở công ty mà vẫn thấy trang này, gửi quản trị viên địa chỉ IP của bạn: $ip"])

@@ -12,7 +12,7 @@
                 <x-f name="password_confirmation" label="Nhập lại mật khẩu mới" type="password" required autocomplete="new-password" />
                 <div><button class="btn btn-primary">Đổi mật khẩu</button></div>
             </form></section></div>
-        <div class="col-lg-6 stack"><section class="sheet"><header><h2>Xác thực hai lớp</h2><span class="st {{ $user->mfa_confirmed_at ? 'st-done' : 'st-wait' }}">{{ $user->mfa_confirmed_at ? 'Đang bật' : 'Chưa bật' }}</span></header>
+        <div class="col-lg-6 stack">@if($user->usesMfa())<section class="sheet"><header><h2>Xác thực hai lớp</h2><span class="st {{ $user->mfa_confirmed_at ? 'st-done' : 'st-wait' }}">{{ $user->mfa_confirmed_at ? 'Đang bật' : 'Chưa bật' }}</span></header>
             <div class="in">
             @if($user->mfa_confirmed_at)
                 @unless($user->needsMfa())
@@ -26,7 +26,7 @@
             @else
                 <form method="post" action="{{ route('account.mfa.start') }}" class="d-grid gap-3">@csrf<x-f name="current_password" label="Mật khẩu hiện tại" type="password" required /><div><button class="btn btn-primary">Thiết lập xác thực hai lớp</button></div></form>
             @endif
-            </div></section>
+            </div></section>@endif
             <section class="sheet"><header><h2>Phiên đăng nhập</h2></header>
             <form method="post" action="{{ route('account.sessions') }}" class="in d-grid gap-3">@csrf<x-f name="current_password" label="Mật khẩu hiện tại" type="password" required /><div><button class="btn btn-outline-secondary">Đăng xuất các phiên khác</button></div></form></section>
         </div>

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\Ticket;
+use App\Models\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\SupportTestCase;
 
@@ -66,7 +67,7 @@ class CustomerTest extends SupportTestCase
     public function test_customer_is_created_with_people_and_accounts_then_returns_to_the_ticket(): void
     {
         $this->support()->get('/customers/create?ticket=1&website=moi.example.org')->assertOk()->assertSee('https://moi.example.org');
-        $response = $this->support()->post('/customers', ['name' => 'Đủ thông tin', 'website_url' => 'https://moi.example.org', 'pm' => 'P', 'account_manager' => 'A', 'devs' => " Bình ,An\nBình", 'accounts' => 'bi-mat-gia', 'is_active' => 1, 'ticket' => 1]);
+        $response = $this->support()->post('/customers', ['name' => 'Đủ thông tin', 'website_url' => 'https://moi.example.org', 'pm' => 'P', 'account_manager' => 'A', 'devs' => ['', 'Bình', 'An', 'Bình'], 'accounts' => 'bi-mat-gia', 'is_active' => 1, 'ticket' => 1]);
         $customer = $this->customer('Đủ thông tin');
         $response->assertRedirect(route('tickets.create', ['customer' => $customer->id]));
         $this->assertSame(['Bình, An', 'bi-mat-gia'], [$customer->devs, $customer->accounts]);
@@ -74,6 +75,46 @@ class CustomerTest extends SupportTestCase
         // Sửa khách không được xóa mất tài khoản đã lưu.
         $this->support()->post("/customers/{$customer->id}", ['name' => 'Đủ thông tin', 'is_active' => 1, 'accounts' => ''])->assertSessionHasNoErrors();
         $this->assertSame('bi-mat-gia', $customer->refresh()->accounts);
+    }
+
+    public function test_devs_are_picked_from_dev_accounts(): void
+    {
+        $hotel = $this->customer('Khách sạn Mẫu');
+        // Châu chưa có tài khoản: giữ được ở khách đang ghi, không thêm được vào khách khác.
+        $this->support()->get("/customers/{$hotel->id}/edit")->assertOk()->assertSeeInOrder(['value="Bình"', 'value="Châu"', 'chưa có tài khoản', 'value="An"'], false);
+        $input = ['name' => $hotel->name, 'website_url' => $hotel->website_url, 'is_active' => 1];
+        $this->post("/customers/{$hotel->id}", $input + ['devs' => ['', 'Châu', 'An']])->assertSessionHasNoErrors();
+        $this->assertSame('Châu, An', $hotel->refresh()->devs);
+        $this->post("/customers/{$this->customer()->id}", ['name' => 'Trường học Mẫu', 'is_active' => 1, 'devs' => ['Châu']])->assertSessionHasErrors('devs.0');
+        $this->post("/customers/{$hotel->id}", $input + ['devs' => ['']])->assertSessionHasNoErrors();
+        $this->assertNull($hotel->refresh()->devs);
+    }
+
+    public function test_dev_account_name_is_kept_in_step_with_customers_and_tickets(): void
+    {
+        $hotel = $this->customer('Khách sạn Mẫu');
+        $ticket = $hotel->tickets()->where('assignee', 'Châu')->firstOrFail();
+        $other = $hotel->tickets()->where('assignee', 'Bình')->firstOrFail();
+        $ticket->update(['assignee' => ' châu']);
+        $other->update(['assignee' => 'Chau']);
+        $version = $ticket->refresh()->updated_at;
+        $this->at('2026-12-28 10:00');
+
+        // Tạo tài khoản mang tên đầy đủ, thay cho tên tắt đang ghi.
+        $form = ['name' => 'Lê Châu', 'email' => 'chau@canhcam.example', 'role' => 'dev', 'is_active' => 1];
+        $this->support('admin')->post('/settings/users', $form + ['temporary_password' => 'Tam-thoi-2026', 'replaces' => 'Châu'])->assertSessionHasNoErrors();
+        $this->assertSame(['Bình, Lê Châu', 'Lê Châu', 'Chau'], [$hotel->refresh()->devs, $ticket->refresh()->assignee, $other->refresh()->assignee]);
+        $this->assertEquals($version, $ticket->updated_at);
+        $this->assertSame(['An', 'Bình', 'Lê Châu'], $this->get('/tickets/create')->viewData('devs'));
+
+        // Đổi tên tài khoản thì khách và yêu cầu đổi theo.
+        $user = User::where('email', 'chau@canhcam.example')->firstOrFail();
+        $this->post("/settings/users/{$user->id}", ['name' => 'Châu Lê'] + $form)->assertSessionHasNoErrors();
+        $this->assertSame(['Bình, Châu Lê', 'Châu Lê'], [$hotel->refresh()->devs, $ticket->refresh()->assignee]);
+
+        // Khóa tài khoản thì không còn được gợi ý khi thêm yêu cầu.
+        $this->post("/settings/users/{$user->id}", ['name' => 'Châu Lê', 'is_active' => 0] + $form)->assertSessionHasNoErrors();
+        $this->getJson('/customers/lookup?q=khachsan.example.com')->assertJsonPath('customer.devs', ['Bình']);
     }
 
     public function test_editing_keeps_a_person_who_is_no_longer_listed(): void
