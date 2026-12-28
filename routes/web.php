@@ -67,6 +67,7 @@ Route::middleware(['auth', 'ready'])->group(function () {
     Route::middleware('admin')->prefix('settings')->group(function () {
         Route::get('/', [SettingController::class, 'index'])->name('settings');
         Route::post('/', [SettingController::class, 'save'])->name('settings.save');
+        Route::post('/allowed-ips', [SettingController::class, 'saveIps'])->name('settings.ips');
         Route::post('/groups/{group?}', [SettingController::class, 'saveGroup'])->name('settings.group');
         Route::post('/test-mail', [SettingController::class, 'testMail'])->name('settings.test-mail')->middleware('throttle:5,10');
         Route::post('/clean-images', [SettingController::class, 'cleanImages'])->name('settings.clean-images');

@@ -43,6 +43,8 @@ Mở link, nhập mã 6 số, bấm Hiện tài khoản khi cần. Làm xong m�
 
 Người có quyền quản trị thấy thêm trang Cài đặt: tài khoản team Support, email nhận nhắc hạn, câu mở đầu tin gửi dev, danh sách mảng và nhật ký.
 
+**Giới hạn trong mạng nội bộ.** Nhập các IP được phép ở trang Cài đặt, mỗi dòng một địa chỉ hoặc một dải. Người ngoài danh sách không mở được trang đăng nhập lẫn link gửi dev. Để trống thì không giới hạn. Nếu lỡ bị khóa hết, đặt `TICKET_IP_CHECK=false` trong `.env`.
+
 **Dọn ảnh.** Chỉ xóa ảnh tải lên quá 10 ngày, của yêu cầu đã phản hồi khách hoặc đã hủy. Ảnh của yêu cầu đang mở và các tệp PDF, Word, Excel luôn được giữ. Có hai cách:
 
 - Thủ công: bấm nút Dọn ảnh ở trang Cài đặt, nơi có tổng dung lượng ảnh.

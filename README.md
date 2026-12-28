@@ -126,6 +126,7 @@ php artisan up
 |---|---|---|
 | `TICKET_MFA_REQUIRED` | `false` | `true` thì mọi tài khoản Support phải bật xác thực hai lớp |
 | `TICKET_OUTBOUND_PAUSED` | `false` | `true` thì dừng thư nhắc hạn |
+| `TICKET_IP_CHECK` | `true` | `false` thì bỏ qua danh sách IP được phép trong trang Cài đặt, dùng khi lỡ khóa hết mọi người |
 | `TRUSTED_PROXIES` | trống | IP của proxy đứng trước ứng dụng. Cần đặt đúng để giới hạn nhập sai mã tính theo IP thật |
 
 Các biến còn lại trong `.env.example` là cấu hình chuẩn của Laravel. Thư nhắc hạn và thư đặt lại mật khẩu đi qua `MAIL_*`. Thử bằng nút Gửi thư thử cho tôi ở trang Cài đặt.

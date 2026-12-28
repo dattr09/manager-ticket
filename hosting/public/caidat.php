@@ -237,7 +237,7 @@ if ($post && ! $errors) {
             'QUEUE_CONNECTION' => 'sync', 'CACHE_STORE' => 'database', 'FILESYSTEM_DISK' => 'local',
             'MAIL_MAILER' => $smtp ? 'smtp' : 'log', 'MAIL_HOST' => $v['mail_host'], 'MAIL_PORT' => $smtp ? $v['mail_port'] : '587', 'MAIL_USERNAME' => $v['mail_user'], 'MAIL_PASSWORD' => $v['mail_pass'],
             'MAIL_FROM_ADDRESS' => $smtp ? $v['mail_from'] : $v['email'], 'MAIL_FROM_NAME' => 'Team Support Cánh Cam',
-            'TICKET_OUTBOUND_PAUSED' => 'false', 'TICKET_MFA_REQUIRED' => 'false',
+            'TICKET_OUTBOUND_PAUSED' => 'false', 'TICKET_IP_CHECK' => 'true', 'TICKET_MFA_REQUIRED' => 'false',
         );
         $text = "# Giữ kín tệp này. Mất APP_KEY thì không đọc lại được mật khẩu khách đã lưu.\n";
         foreach ($env as $key => $value) {

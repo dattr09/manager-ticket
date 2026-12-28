@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Audit;
 use App\Services\DevReport;
 use App\Services\ImageCleaner;
+use App\Services\IpAllowList;
 use App\Services\Mfa;
 use App\Services\RenewalReminder;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ use Throwable;
 
 class SettingController extends Controller
 {
-    public function index(RenewalReminder $reminder, ImageCleaner $cleaner)
+    public function index(Request $request, RenewalReminder $reminder, ImageCleaner $cleaner, IpAllowList $ips)
     {
         $last = Setting::read('last_remind_at');
         $tick = from_vn(Setting::read('last_schedule_at'));
@@ -32,6 +33,7 @@ class SettingController extends Controller
             'greeting' => Setting::read('report_greeting') ?: DevReport::GREETING, 'emails' => Setting::read('reminder_emails'), 'recipients' => $reminder->recipients(),
             'mailOff' => in_array(config('mail.default'), ['log', 'array'], true), 'lastRun' => $last ? from_vn($last) : null,
             'images' => $cleaner->total(), 'closed' => $cleaner->closed(), 'cleanable' => $cleaner->ready(), 'lastClean' => $cleaner->lastCleanedAt(), 'nextClean' => $cleaner->nextAutoAt(), 'scheduled' => $tick !== null && $tick->gt(now()->subMinutes(5)),
+            'allowedIps' => Setting::read(IpAllowList::KEY), 'ipLimited' => (bool) $ips->ranges(), 'myIp' => $request->ip(), 'suggestIp' => IpAllowList::suggest($request->ip()), 'behindProxy' => IpAllowList::hiddenByProxy($request),
             'logs' => AuditLog::with('user')->latest('id')->limit(30)->get(),
         ]);
     }
@@ -50,6 +52,15 @@ class SettingController extends Controller
         Audit::log('settings_saved', null, $data);
 
         return $this->done($request, ['message' => 'Đã lưu cài đặt.'], route('settings'));
+    }
+
+    public function saveIps(Request $request, IpAllowList $list)
+    {
+        $data = $request->validate([IpAllowList::KEY => ['nullable', 'string', 'max:5000']]);
+        $list->save($request, $data[IpAllowList::KEY] ?? null);
+        Audit::log('allowed_ips_saved', null, ['ranges' => $list->ranges()]);
+
+        return $this->done($request, ['message' => $list->ranges() ? 'Đã lưu. Chỉ các địa chỉ trong danh sách mở được website.' : 'Đã bỏ giới hạn. Ai cũng mở được trang đăng nhập và link gửi dev.'], route('settings'));
     }
 
     /** Dọn tay. Lần dọn tự động kế tiếp được tính lại từ đây. */

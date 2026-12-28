@@ -7,6 +7,9 @@ return [
     // true: mọi tài khoản phải bật xác thực hai lớp trước khi dùng.
     'mfa_required' => (bool) env('TICKET_MFA_REQUIRED', false),
 
+    // false: bỏ qua danh sách IP được phép trong trang Cài đặt. Dùng khi lỡ khóa hết mọi người.
+    'ip_check' => (bool) env('TICKET_IP_CHECK', true),
+
     'mail' => [
         // Dừng thư nhắc hạn. Bật khi phục hồi bản sao hoặc diễn tập.
         'paused' => (bool) env('TICKET_OUTBOUND_PAUSED', false),

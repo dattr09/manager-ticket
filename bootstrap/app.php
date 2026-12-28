@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountReady;
 use App\Http\Middleware\RequireAdmin;
+use App\Http\Middleware\RestrictIp;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [SecurityHeaders::class]);
+        $middleware->web(prepend: [SecurityHeaders::class, RestrictIp::class]);
         $middleware->encryptCookies(except: ['menu']);
         $middleware->alias(['ready' => EnsureAccountReady::class, 'admin' => RequireAdmin::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
