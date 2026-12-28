@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\User;
 use App\Rules\SafeUrl;
 use App\Services\Audit;
 use App\Services\DevAccess;
@@ -29,7 +30,8 @@ class CustomerController extends Controller
         $all = $request->boolean('all');
 
         return view('customers.show', [
-            'customer' => $customer->load(['renewals' => fn ($r) => $r->orderByDesc('is_active')->orderBy('expires_on')]), 'all' => $all, 'code' => $access->code(),
+            'customer' => $customer->load(['renewals' => fn ($r) => $r->orderByDesc('is_active')->orderBy('expires_on')]), 'all' => $all,
+            'withoutAccount' => $access->missing($customer->devNames(), User::active()->pluck('name')),
             'tickets' => $customer->tickets()->with('group')->withCount('files')->when(! $all, fn ($q) => $q->open())->orderBy('number')->get(),
             'hidden' => $all ? 0 : $customer->tickets()->whereNotIn('status', config('ticketing.open_statuses'))->count(),
         ]);

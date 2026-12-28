@@ -19,11 +19,13 @@ class AccountController extends Controller
     public function password(Request $request)
     {
         $data = $request->validate(['current_password' => ['required', 'current_password'], 'password' => ['required', 'confirmed', 'different:current_password', Password::min(10)->letters()->numbers()]]);
+        $first = $request->user()->must_change_password;
         $request->user()->forceFill(['password' => $data['password'], 'must_change_password' => false])->save();
         $request->user()->revokeSessions($request->session()->getId());
         Audit::log('password_changed', $request->user());
 
-        return back()->with('success', 'Đã đổi mật khẩu và đăng xuất các phiên khác.');
+        // Lần đầu đăng nhập: đổi xong thì mở tiếp link đang định xem.
+        return $first ? redirect()->intended(route('tickets.index'))->with('success', 'Đã đổi mật khẩu.') : back()->with('success', 'Đã đổi mật khẩu và đăng xuất các phiên khác.');
     }
 
     public function logoutOthers(Request $request)

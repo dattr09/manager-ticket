@@ -1,6 +1,6 @@
 # Cánh Cam Ticket
 
-Website cho team Support: ghi yêu cầu của khách từ email, điện thoại, Zalo, tổng hợp gửi dev, theo dõi trạng thái và nhắc hạn bảo trì, hosting, domain, SSL. Dev không cần tài khoản, mở phiếu bằng link và mã 6 số chung rồi bấm Done khi xong.
+Website cho team Support: ghi yêu cầu của khách từ email, điện thoại, Zalo, tổng hợp gửi dev, theo dõi trạng thái và nhắc hạn bảo trì, hosting, domain, SSL. Dev có tài khoản riêng, chỉ thấy phiếu của khách được giao và bấm Done khi xong.
 
 [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md)
 
@@ -34,7 +34,7 @@ php artisan serve
 
 Mở <http://localhost:8000>. Ở cửa sổ khác, chạy `php artisan schedule:work` nếu muốn thử nhắc hạn. Mặc định `MAIL_MAILER=log`, thư chỉ ghi vào `storage/logs`.
 
-`DemoSeeder` tạo ba khách giả và hai tài khoản `admin@canhcam.example`, `support@canhcam.example`, mật khẩu `CanhCam-Demo-2026`. Seeder này từ chối chạy trên production.
+`DemoSeeder` tạo ba khách giả và các tài khoản `admin@canhcam.example`, `support@canhcam.example`, dev `an@canhcam.example`, `binh@canhcam.example`, mật khẩu `CanhCam-Demo-2026`. Seeder này từ chối chạy trên production.
 
 Chạy kiểm thử (dùng cơ sở dữ liệu `ticket_test`, dữ liệu trong đó bị xóa mỗi lần chạy):
 
@@ -139,7 +139,7 @@ Các biến còn lại trong `.env.example` là cấu hình chuẩn của Larave
 
 - Mỗi gói gồm dữ liệu MySQL, tệp đính kèm và mã SHA-256. Gói cũ hơn 30 ngày trong thư mục đích bị xóa, đổi bằng `BACKUP_KEEP_DAYS`, đặt `0` để giữ tất cả.
 - Gói **chưa được mã hóa** và nằm cùng máy chủ. Hãy chép sang nơi khác có mã hóa.
-- Lưu riêng `APP_KEY` trong kho bí mật. Mất khóa này thì tài khoản CMS, hosting của khách, support note và mã 6 số không đọc được nữa.
+- Lưu riêng `APP_KEY` trong kho bí mật. Mất khóa này thì tài khoản CMS, hosting của khách và support note không đọc được nữa.
 
 Phục hồi, nên thử ở một máy khác trước. Cơ sở dữ liệu đích bị thay thế toàn bộ:
 

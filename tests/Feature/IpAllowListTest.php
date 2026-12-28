@@ -25,7 +25,7 @@ class IpAllowListTest extends SupportTestCase
         $this->app['auth']->forgetGuards();
         foreach (['203.0.113.5', '198.51.100.77', '2001:db8:1:2:aaaa::1'] as $ip) {
             $this->fromIp($ip)->get('/login')->assertOk();
-            $this->fromIp($ip)->get($link)->assertOk();
+            $this->fromIp($ip)->get($link)->assertRedirect('/login');
         }
         foreach (['203.0.113.6', '2001:db8:1:3::1'] as $ip) {
             $this->fromIp($ip)->get('/login')->assertForbidden()->assertSee('chỉ mở trong mạng nội bộ')->assertSee($ip)->assertHeader('Content-Security-Policy');

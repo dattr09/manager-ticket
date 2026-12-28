@@ -1,7 +1,6 @@
 <x-layout :title="$customer->name" dev>
     <div class="page-head"><div><h1>{{ $customer->name }}</h1>@if($customer->website_url)<x-link :url="$customer->website_url" />@endif
         <div class="small text-secondary">{{ collect(['PM' => $customer->pm, 'Account' => $customer->account_manager, 'Dev' => $customer->devs])->filter()->map(fn ($name, $role) => "$role: $name")->join(' · ') }}</div></div></div>
-    <x-flash />
     <div class="stack">
         @if($showAccounts)
         <section class="sheet"><header><h2>Tài khoản truy cập</h2><form method="post" action="{{ route('dev.accounts', $customer->share_token) }}" data-reveal="#accounts">@csrf<button class="btn btn-sm btn-outline-secondary">Hiện tài khoản</button></form></header>

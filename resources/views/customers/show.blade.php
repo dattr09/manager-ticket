@@ -22,7 +22,8 @@
             <div class="col-lg-6"><section class="sheet h-100"><header><h2>Link cho dev</h2></header><div class="in d-grid gap-3">
                 @if($customer->is_active)
                 <div class="input-group"><input class="form-control" id="share" readonly value="{{ $customer->shareUrl() }}" aria-label="Link cho dev"><button class="btn btn-outline-secondary" type="button" data-copy="#share">Sao chép</button></div>
-                <div>Mã mở: <strong class="code num">{{ $code }}</strong> <span class="text-secondary">(chung cho mọi link)</span></div>
+                <div class="small text-secondary">Dev phải đăng nhập, và chỉ mở được khi có tên trong mục Dev của khách hoặc đang được giao một ý.</div>
+                @if($withoutAccount)<div class="notice small">Chưa có tài khoản đăng nhập: {{ implode(', ', $withoutAccount) }}.@if(auth()->user()->is_admin) <a href="{{ route('users.create', ['role' => 'dev', 'name' => $withoutAccount[0]]) }}">Tạo tài khoản dev</a>@else Nhờ quản trị viên tạo.@endif</div>@endif
                 <div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" href="{{ $customer->shareUrl() }}" target="_blank">Xem trang dev thấy</a>
                 <form method="post" action="{{ route('customers.share', $customer) }}" data-ajax data-confirm="Đổi link? Link đã gửi trước đây sẽ không mở được nữa.">@csrf<button class="btn btn-sm btn-outline-secondary">Đổi link</button></form></div>
                 @else<p class="mb-0">Khách đã ngừng chăm sóc nên link không mở được.</p>@endif

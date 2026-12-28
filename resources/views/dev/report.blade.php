@@ -20,9 +20,4 @@
         </div></section>
     </form>
     @endif
-    <section class="sheet mt-3 form-page"><header><h2>Mã mở link</h2></header><div class="in">
-        <p>Dev nhập mã <strong class="code num">{{ $code }}</strong> để mở link của mọi khách. Đổi mã thì ai cũng phải nhập lại mã mới.</p>
-        <form method="post" action="{{ route('report.code') }}" data-ajax data-confirm="Đổi mã? Dev đang mở link sẽ phải nhập mã mới." class="d-flex flex-wrap gap-2 align-items-end" autocomplete="off">@csrf
-            <x-f name="access_code" label="Mã mới" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="Để trống để tạo ngẫu nhiên" data-no-draft="1" /><button class="btn btn-outline-secondary">Đổi mã</button></form>
-    </div></section>
 </x-layout>

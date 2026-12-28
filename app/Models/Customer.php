@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Một khách hoặc một website. Mỗi khách có một phiếu gồm nhiều ý, dev mở bằng link và mã 6 số chung. */
+/** Một khách hoặc một website. Mỗi khách có một phiếu gồm nhiều ý, dev được giao đăng nhập rồi mở bằng link. */
 class Customer extends BaseModel
 {
     protected $attributes = ['is_active' => true];

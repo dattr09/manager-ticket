@@ -57,8 +57,8 @@ Sau vài phút, trang **Cài đặt** trong website cho biết cron có đang ch
 ### 7. Kiểm tra và bàn giao
 
 - Đăng nhập, thêm thử một yêu cầu có ảnh.
-- Mở link gửi dev bằng cửa sổ ẩn danh, nhập mã 6 số, bấm Done.
-- Vào **Cài đặt** tạo tài khoản cho các bạn trong team Support.
+- Vào **Cài đặt** tạo tài khoản cho các bạn trong team Support và cho từng dev.
+- Mở link gửi dev bằng cửa sổ ẩn danh, đăng nhập bằng một tài khoản dev, bấm Done.
 
 ## Chỉ cho mạng nội bộ truy cập
 
@@ -69,7 +69,7 @@ Làm sau khi đã cài xong và đăng nhập được, từ một máy **đang 
 3. Có thêm chi nhánh, VPN hoặc người làm ở nhà thì mỗi địa chỉ một dòng.
 4. Bấm **Lưu danh sách IP**, rồi thử mở website bằng 4G trên điện thoại. Phải thấy dòng "Website chỉ mở trong mạng nội bộ".
 
-Giới hạn áp dụng cho cả link gửi dev, nên dev làm ngoài văn phòng cũng cần có IP trong danh sách. Website không cho lưu danh sách thiếu IP của chính người đang lưu. Việc gia hạn SSL và Cron Job không bị ảnh hưởng.
+Giới hạn áp dụng cho cả dev, nên dev làm ngoài văn phòng cũng cần có IP trong danh sách. Website không cho lưu danh sách thiếu IP của chính người đang lưu. Việc gia hạn SSL và Cron Job không bị ảnh hưởng.
 
 **Lỡ bị khóa hết, ví dụ công ty đổi IP:** mở File Manager, sửa tệp `ticket-app/.env`, đặt dòng `TICKET_IP_CHECK="false"` (chưa có thì thêm vào cuối tệp). Vào website sửa lại danh sách, rồi đổi thành `"true"`.
 

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Rules\SafeUrl;
 use App\Services\AttachmentStore;
 use App\Services\Audit;
+use App\Services\DevAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -223,13 +224,17 @@ class TicketController extends Controller
     }
 
     /**
-     * Người có thể thực hiện: dev của khách và team Support. Tên đang ghi mà không còn trong danh sách vẫn được giữ.
+     * Người có thể thực hiện: dev của khách, team Support và các tài khoản dev khác. Tên đang ghi mà không còn trong danh sách vẫn được giữ.
      *
      * @return array<string, list<string>>
      */
     private function people(?Customer $customer, ?string $current): array
     {
-        $groups = ['Dev của khách' => $customer?->devNames() ?? [], 'Team Support' => User::active()->orderBy('name')->pluck('name')->all()];
+        $devs = $customer?->devNames() ?? [];
+        $groups = [
+            'Dev của khách' => $devs, 'Team Support' => User::support()->orderBy('name')->pluck('name')->all(),
+            'Dev khác' => app(DevAccess::class)->missing(User::active()->where('is_dev', true)->pluck('name'), $devs),
+        ];
         if ($current && ! in_array($current, array_merge(...array_values($groups)), true)) {
             $groups['Đang ghi'] = [$current];
         }

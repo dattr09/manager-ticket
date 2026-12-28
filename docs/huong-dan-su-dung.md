@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng
 
-Chỉ team Support có tài khoản đăng nhập. Dev mở phiếu bằng link và mã 6 số chung. Mọi giờ hiển thị theo giờ Việt Nam.
+Team Support và dev đều đăng nhập bằng email và mật khẩu. Dev chỉ thấy phiếu của khách được giao, không cần xác thực hai lớp. Mọi giờ hiển thị theo giờ Việt Nam.
 
 ## Một yêu cầu đi qua các bước nào
 
@@ -21,25 +21,27 @@ Chỉ team Support có tài khoản đăng nhập. Dev mở phiếu bằng link 
 3. **Phản hồi khách.** Khi dev bấm Done, yêu cầu hiện ở Phản hồi khách. Kiểm tra lại, chép tin mẫu gửi khách, rồi bấm Đã phản hồi khách. Chưa đạt thì ghi lý do và bấm Trả lại dev.
 4. **Nhắc hạn.** Thêm hạn bảo trì, hosting, domain, SSL cho từng khách. Tới lúc cần nhắc, số đếm hiện cạnh Nhắc hạn trên menu và có thư gửi cho team. Gia hạn xong thì kiểm tra ngày mới rồi bấm Đã gia hạn.
 
-## Link và mã cho dev
+## Tài khoản và link cho dev
 
-- Mỗi khách có một link riêng. Mọi link dùng chung một mã 6 số, xem ở trang Gửi dev.
-- Bất kỳ ai trong team Support cũng đổi được mã. Đổi xong, mọi dev phải nhập mã mới. Nên đổi khi có người nghỉ việc hoặc rời nhóm chat.
-- Nhập mã một lần dùng được 8 giờ, sau đó phải nhập lại.
+- Quản trị viên tạo tài khoản ở **Cài đặt → Thêm dev**. Tên phải đúng với tên đang ghi ở mục Dev của khách và ở Người thực hiện, vì quyền xem đi theo tên. Không phân biệt hoa thường, nhưng phân biệt dấu. Ô Tên gợi ý sẵn các tên chưa có tài khoản.
+- Dev mở được phiếu của một khách khi có tên trong mục Dev của khách đó, hoặc đang được giao một ý còn mở. Khách khác thì chỉ thấy thông báo chưa được giao.
+- Đổi tên tài khoản dev thì phải sửa lại tên ở các khách, và ngược lại. Trang khách nhắc khi có dev chưa có tài khoản.
+- Mỗi khách có một link riêng, gửi vào nhóm chat như trước. Dev chưa đăng nhập thì đăng nhập xong sẽ vào thẳng phiếu.
+- Dev nghỉ việc: vào Cài đặt, mở tài khoản, bỏ chọn Đang hoạt động. Người đó bị đăng xuất ngay.
+- Dev quên mật khẩu: đặt mật khẩu tạm mới ở cùng chỗ.
 - Tài khoản truy cập của khách chỉ hiện khi khách còn ý dev phải làm. Dev báo xong hết thì mục này tự đóng.
-- Nhập sai 5 lần trên một trình duyệt thì phải chờ 15 phút.
 - Link bị gửi nhầm thì vào trang khách, bấm Đổi link. Link cũ ngừng hoạt động ngay.
-- Dev thấy: PM, Account, Dev của khách, nội dung, ảnh, support note, kỹ thuật note, deadline, người làm và tài khoản truy cập. Dev không thấy: ghi chú nội bộ, số điện thoại và email của khách.
+- Dev thấy: PM, Account, Dev của khách, nội dung, ảnh, support note, kỹ thuật note, deadline, người làm và tài khoản truy cập. Dev không thấy: ghi chú nội bộ, số điện thoại và email của khách, và mọi trang của Support.
 
 ## Tài khoản CMS, hosting của khách
 
-Nhập ở trang khách, mục Tài khoản. Nội dung được mã hóa khi lưu, chỉ gửi xuống trình duyệt khi có người bấm xem, và mỗi lần xem được ghi vào nhật ký. Dev xem qua link thì nhật ký chỉ có địa chỉ IP, vì mã là mã chung.
+Nhập ở trang khách, mục Tài khoản. Nội dung được mã hóa khi lưu, chỉ gửi xuống trình duyệt khi có người bấm xem, và mỗi lần xem được ghi vào nhật ký. Nhật ký ghi tên người xem, kể cả dev.
 
 Hãy để mật khẩu ở mục này. Support note cũng được mã hóa khi lưu, nhưng hiện ngay khi mở phiếu.
 
 ## Dev
 
-Mở link, nhập mã 6 số, bấm Hiện tài khoản khi cần. Làm xong một ý thì kiểm tra tên của mình, ghi chú nếu có, rồi bấm Done. Bấm nhầm thì chọn Chưa xong, mở lại, trước khi Support phản hồi khách. Ý đã Done được xếp xuống cuối. Bấm vào ảnh để xem to ngay trên trang.
+Đăng nhập là thấy Việc của tôi: ý được giao, ý chưa có người làm và các khách của mình. Lần đầu phải đổi mật khẩu tạm. Mở phiếu từ đây hoặc từ link trong nhóm chat, bấm Hiện tài khoản khi cần. Làm xong một ý thì ghi chú nếu có, rồi bấm Done. Tên người báo xong lấy theo tài khoản. Bấm nhầm thì chọn Chưa xong, mở lại, trước khi Support phản hồi khách. Ý đã Done được xếp xuống cuối. Bấm vào ảnh để xem to ngay trên trang.
 
 ## Quản trị
 

@@ -3,10 +3,12 @@
     <div class="page-head mt-2"><h1>{{ $user->exists ? $user->name : 'Thêm tài khoản' }}</h1></div>
     <form method="post" action="{{ route('users.save', $user->exists ? $user : null) }}" data-ajax class="sheet form-page">@csrf
         <div class="in row gy-3">
-            <x-f col="col-md-6" name="name" label="Tên" required :value="$user->name" />
+            <x-f col="col-md-6" name="role" label="Loại tài khoản" type="select" required :options="['support' => 'Support', 'admin' => 'Support, có quyền quản trị', 'dev' => 'Dev']" :value="$user->is_dev ? 'dev' : ($user->is_admin ? 'admin' : 'support')" hint="Dev chỉ thấy phiếu của khách được giao, không vào được phần của Support và không cần xác thực hai lớp." />
+            <x-f col="col-md-6" name="name" label="Tên" required :value="$user->name" list="dev-names" autocomplete="off" hint="Với dev: ghi đúng tên đang dùng ở mục Dev của khách và Người thực hiện." />
+            <datalist id="dev-names">@foreach($devNames as $name)<option value="{{ $name }}"></option>@endforeach</datalist>
             <x-f col="col-md-6" name="email" label="Email" type="email" required :value="$user->email" />
             <x-f col="col-md-6" name="temporary_password" label="Mật khẩu tạm" type="password" :required="! $user->exists" autocomplete="new-password" hint="Ít nhất 10 ký tự, có chữ và số. Người dùng phải đổi ở lần đăng nhập đầu." />
-            <div class="col-md-6 pt-md-4"><x-f name="is_admin" label="Quản trị: vào được Cài đặt" type="checkbox" :value="$user->is_admin" /><x-f name="is_active" label="Đang hoạt động" type="checkbox" :value="$user->is_active" /></div>
+            <div class="col-md-6 pt-md-4"><x-f name="is_active" label="Đang hoạt động" type="checkbox" :value="$user->is_active" /></div>
         </div>
         <footer class="in border-top"><button class="btn btn-primary">Lưu tài khoản</button></footer>
     </form>

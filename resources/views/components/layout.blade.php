@@ -1,6 +1,7 @@
 @props(['title', 'dev' => false])
-{{-- dev: trang mở bằng link, không có menu của Support --}}
-@php($me = $dev ? null : auth()->user())
+{{-- dev: trang dành cho dev, không có menu của Support. Tài khoản dev luôn thấy bố cục này. --}}
+@php($me = auth()->user())
+@php($dev = $dev || $me?->is_dev)
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -15,7 +16,7 @@
     <script src="{{ asset_url('/assets/app.js') }}" defer></script>
 </head>
 <body>
-@if($me)
+@if($me && ! $dev)
 @php($badges = ['renewals.index' => \App\Models\Renewal::due()->count(), 'replies' => \App\Models\Ticket::where('status', 'dev_done')->count()])
 {{-- Cookie do app.js ghi, đọc ở máy chủ để trang không bị giật khi mở. --}}
 @php($mini = request()->cookie('menu') === 'mini')
@@ -40,13 +41,7 @@
             </form>
             <div class="ms-auto d-flex gap-2 align-items-center">
                 <a class="btn btn-primary text-nowrap" href="{{ route('tickets.create') }}"><span class="d-none d-sm-inline">Thêm yêu cầu</span><span class="d-sm-none">Thêm</span></a>
-                <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><span class="d-none d-xl-inline">{{ $me->name }}</span><span class="d-xl-none">{{ \Illuminate\Support\Str::of($me->name)->explode(' ')->last() }}</span></button>
-                    <div class="dropdown-menu dropdown-menu-end">
-                        <a class="dropdown-item" href="{{ route('account.show') }}">Tài khoản và bảo mật</a>
-                        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="dropdown-item">Đăng xuất</button></form>
-                    </div>
-                </div>
+                <x-user-menu :me="$me" />
             </div>
         </div>
         <main class="page">
@@ -56,7 +51,12 @@
     </div>
 </div>
 @elseif($dev)
+<div class="top">
+    <a class="brand" href="{{ route($me?->is_dev ? 'dev.home' : 'tickets.index') }}"><img class="brand-mark" src="{{ asset_url('/favicon.svg') }}" alt="">{{ $me?->is_dev ? 'Việc của tôi' : 'Về trang Support' }}</a>
+    @if($me)<div class="ms-auto"><x-user-menu :me="$me" /></div>@endif
+</div>
 <main class="page dev">
+    <x-flash />
     {{ $slot }}
 </main>
 @else

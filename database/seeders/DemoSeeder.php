@@ -24,6 +24,9 @@ class DemoSeeder extends Seeder
         $group = DevGroup::pluck('id', 'code');
         User::create(['name' => 'Quản trị demo', 'email' => 'admin@canhcam.example', 'password' => $password, 'is_admin' => true]);
         $support = User::create(['name' => 'Support demo', 'email' => 'support@canhcam.example', 'password' => $password]);
+        foreach (['An' => 'an', 'Bình' => 'binh'] as $name => $email) {
+            User::create(['name' => $name, 'email' => "$email@canhcam.example", 'password' => $password, 'is_dev' => true]);
+        }
         $day = fn (int $offset) => CarbonImmutable::parse(vn(now(), 'Y-m-d'))->addDays($offset)->format('Y-m-d');
 
         $customers = [
@@ -59,6 +62,6 @@ class DemoSeeder extends Seeder
                 $customer->renewals()->create(['kind' => $kind, 'label' => $label, 'expires_on' => $day($due), 'cycle_months' => $cycle]);
             }
         }
-        $this->command?->info("Tài khoản mẫu: admin@canhcam.example, support@canhcam.example. Mật khẩu: $password");
+        $this->command?->info("Tài khoản mẫu: admin@canhcam.example, support@canhcam.example, dev an@canhcam.example. Mật khẩu: $password");
     }
 }

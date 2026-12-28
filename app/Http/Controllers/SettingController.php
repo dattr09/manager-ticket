@@ -8,6 +8,7 @@ use App\Models\DevGroup;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\DevAccess;
 use App\Services\DevReport;
 use App\Services\ImageCleaner;
 use App\Services\IpAllowList;
@@ -29,7 +30,7 @@ class SettingController extends Controller
         $tick = from_vn(Setting::read('last_schedule_at'));
 
         return view('settings.index', [
-            'users' => User::orderByDesc('is_active')->orderBy('name')->get(), 'groups' => DevGroup::orderBy('code')->get(),
+            'users' => User::orderBy('is_dev')->orderByDesc('is_active')->orderBy('name')->get(), 'groups' => DevGroup::orderBy('code')->get(),
             'greeting' => Setting::read('report_greeting') ?: DevReport::GREETING, 'emails' => Setting::read('reminder_emails'), 'recipients' => $reminder->recipients(),
             'mailOff' => in_array(config('mail.default'), ['log', 'array'], true), 'lastRun' => $last ? from_vn($last) : null,
             'images' => $cleaner->total(), 'closed' => $cleaner->closed(), 'cleanable' => $cleaner->ready(), 'lastClean' => $cleaner->lastCleanedAt(), 'nextClean' => $cleaner->nextAutoAt(), 'scheduled' => $tick !== null && $tick->gt(now()->subMinutes(5)),
@@ -81,27 +82,37 @@ class SettingController extends Controller
         return $this->done($request, ['message' => 'Đã lưu mảng.'], route('settings'));
     }
 
-    public function editUser(?User $user = null)
+    public function editUser(Request $request, DevAccess $access, ?User $user = null)
     {
-        return view('settings.user', ['user' => $user ?? new User]);
+        $user ??= new User(['is_dev' => $request->query('role') === 'dev', 'name' => mb_substr((string) $request->query('name'), 0, 255)]);
+
+        return view('settings.user', ['user' => $user, 'devNames' => $access->namesWithoutAccount()]);
     }
 
-    public function saveUser(Request $request, ?User $user = null)
+    public function saveUser(Request $request, DevAccess $access, ?User $user = null)
     {
         $user ??= new User;
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email:rfc', 'max:191', Rule::unique('users')->ignore($user->id)],
-            'is_admin' => ['boolean'], 'is_active' => ['boolean'], 'temporary_password' => [$user->exists ? 'nullable' : 'required', PasswordRule::min(10)->letters()->numbers()],
+            'name' => ['required', 'string', 'max:100', 'not_regex:/[,;]/'], 'email' => ['required', 'email:rfc', 'max:191', Rule::unique('users')->ignore($user->id)],
+            'role' => ['required', Rule::in(['support', 'admin', 'dev'])], 'is_active' => ['boolean'], 'temporary_password' => [$user->exists ? 'nullable' : 'required', PasswordRule::min(10)->letters()->numbers()],
         ]);
-        if ($user->is($request->user()) && (! $request->boolean('is_active') || ! $request->boolean('is_admin'))) {
-            throw ValidationException::withMessages(['is_admin' => 'Bạn không thể tự khóa hoặc tự bỏ quyền quản trị của mình.']);
+        if ($user->is($request->user()) && (! $request->boolean('is_active') || $data['role'] !== 'admin')) {
+            throw ValidationException::withMessages(['role' => 'Bạn không thể tự khóa hoặc tự bỏ quyền quản trị của mình.']);
         }
-        $user->fill(['name' => $data['name'], 'email' => $data['email'], 'is_admin' => $request->boolean('is_admin'), 'is_active' => $request->boolean('is_active')]);
+        $dev = $data['role'] === 'dev';
+        // Quyền của dev đi theo tên, nên tên dev không được trùng với tài khoản nào khác.
+        if (User::whereKeyNot($user->id ?? 0)->when(! $dev, fn ($q) => $q->where('is_dev', true))->pluck('name')->contains(fn (string $name) => $access->same($name, $data['name']))) {
+            throw ValidationException::withMessages(['name' => 'Đã có tài khoản tên này. Dev thấy khách theo tên, nên hãy thêm họ hoặc chữ để phân biệt.']);
+        }
+        $user->fill(['name' => Str::squish($data['name']), 'email' => $data['email'], 'is_admin' => $data['role'] === 'admin', 'is_dev' => $dev, 'is_active' => $request->boolean('is_active')]);
         if (! empty($data['temporary_password'])) {
             $user->fill(['password' => $data['temporary_password'], 'must_change_password' => true]);
         }
-        $revoke = $user->exists && ($user->isDirty('password') || ($user->isDirty('is_active') && ! $user->is_active));
+        if ($dev) {
+            $user->forceFill(['mfa_secret' => null, 'mfa_confirmed_at' => null, 'mfa_recovery_codes' => null]);
+        }
+        $revoke = $user->exists && ($user->isDirty(['password', 'is_dev']) || ($user->isDirty('is_active') && ! $user->is_active));
         $user->save();
         Audit::changes('user_saved', $user);
         if ($revoke) {

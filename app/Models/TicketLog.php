@@ -13,7 +13,7 @@ class TicketLog extends AppendOnlyModel
         return ['created_at' => 'immutable_datetime'];
     }
 
-    /** Không có tài khoản thì là dev bấm qua link, hoặc máy chủ tự dọn ảnh. */
+    /** Không có tài khoản: máy chủ tự dọn ảnh, hoặc dev bấm qua link trước khi dev có tài khoản riêng. */
     public function author(): string
     {
         return $this->user?->name ?? (str_starts_with($this->body, 'Tự động') ? 'Hệ thống' : 'Dev, qua link');
