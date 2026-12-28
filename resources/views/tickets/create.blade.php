@@ -1,6 +1,6 @@
 <x-layout title="Thêm yêu cầu">
     <div class="page-head"><h1>Thêm yêu cầu</h1></div>
-    <form method="post" action="{{ route('tickets.store') }}" enctype="multipart/form-data" data-ajax data-draft="ticket-new" autocomplete="off" class="sheet">
+    <form method="post" action="{{ route('tickets.store') }}" data-ajax data-draft="ticket-new" autocomplete="off" class="sheet">
         @csrf
         <div class="in row gy-3">
             <div class="col-lg-6" id="customer-pick" data-lookup="{{ route('customers.lookup') }}" data-create="{{ route('customers.create') }}" data-devs="{{ json_encode($devs) }}">
@@ -16,10 +16,10 @@
             <div class="col-lg-auto ms-lg-auto save-top"><button class="btn btn-primary">Lưu yêu cầu</button></div>
         </div>
         <div class="lines border-top" id="lines" data-max="{{ config('ticketing.max_items') }}">
-            <div class="line line-head" aria-hidden="true"><span>Yêu cầu của khách</span><span>Deadline</span><span>Link xem lỗi</span><span>Support note</span><span>Số giờ</span><span>Mảng</span><span>Người thực hiện</span><span>Ảnh, tệp</span><span></span></div>
+            <div class="line line-head" aria-hidden="true"><span>Yêu cầu của khách</span><span>Deadline</span><span>Support note</span><span>Số giờ</span><span>Mảng</span><span>Người thực hiện</span><span></span></div>
             @include('tickets._row')
         </div>
         <div class="in"><button class="btn btn-outline-secondary" type="button" id="add-line">+ Thêm ý</button>
-            <span class="small text-secondary ms-2">Dán ảnh chụp Zalo (Ctrl+V hoặc ⌘V) vào ô của ý nào thì ảnh vào ý đó.</span></div>
+            <span class="small text-secondary ms-2">Ảnh, link lỗi: dán link thẳng vào nội dung, dev bấm mở được ngay.</span></div>
     </form>
 </x-layout>

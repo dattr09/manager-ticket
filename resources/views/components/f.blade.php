@@ -17,8 +17,6 @@
         </select>
     @elseif($type === 'textarea')
         <textarea id="{{ $id }}" name="{{ $name }}" rows="{{ $rows }}" @required($required) {{ $attributes->class('form-control') }}>{{ $value }}</textarea>
-    @elseif($type === 'file')
-        <input id="{{ $id }}" type="file" name="{{ $name }}[]" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.docx,.xlsx,.txt" @required($required) {{ $attributes->class('form-control') }}>
     @else
         <input id="{{ $id }}" type="{{ $type }}" name="{{ $name }}" value="{{ $value }}" @required($required) {{ $attributes->class('form-control') }}>
     @endif

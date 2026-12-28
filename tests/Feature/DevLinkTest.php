@@ -142,7 +142,7 @@ class DevLinkTest extends SupportTestCase
 
     public function test_files_need_access_and_belong_to_the_link(): void
     {
-        $this->support()->post('/tickets', $this->ticketInput(['customer' => 'Trường học Mẫu', 'files' => [UploadedFile::fake()->image('a.png')]]));
+        $this->attach($this->customer()->tickets()->firstOrFail(), UploadedFile::fake()->image('a.png'));
         $file = Attachment::firstOrFail();
         $other = '/'.$this->customer('Khách sạn Mẫu')->share_token;
         $this->dev('binh')->get("{$this->url}/tep/{$file->id}")->assertForbidden();

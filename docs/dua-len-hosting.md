@@ -56,7 +56,7 @@ Sau vài phút, trang **Cài đặt** trong website cho biết cron có đang ch
 
 ### 7. Kiểm tra và bàn giao
 
-- Đăng nhập, thêm thử một yêu cầu có ảnh.
+- Đăng nhập, thêm thử một yêu cầu.
 - Vào **Cài đặt** tạo tài khoản cho các bạn trong team Support và cho từng dev.
 - Mở link gửi dev bằng cửa sổ ẩn danh, đăng nhập bằng một tài khoản dev, bấm Done.
 

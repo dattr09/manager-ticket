@@ -15,6 +15,7 @@ use ZipArchive;
 /** Kho tệp riêng ngoài thư mục công khai. */
 class AttachmentStore
 {
+    /** Biểu mẫu không còn nhận tệp, ảnh lưu ở công cụ ngoài và dán link. Hàm này giữ cho các tệp cũ và kiểm thử. */
     public function store(UploadedFile $file, User $user, array $attributes): Attachment
     {
         $extension = strtolower($file->getClientOriginalExtension());

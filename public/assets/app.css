@@ -136,6 +136,23 @@ td.num { white-space: nowrap; }
 .tickets .col-who { width: 14rem; }
 .tickets .col-status { width: 10.5rem; }
 .tickets .col-renew { width: 17rem; }
+/* Các ý của một khách, gộp trong một dòng */
+.items { list-style: none; margin: 0; padding: 0; }
+.items li { display: flex; gap: .75rem; align-items: baseline; padding: .1rem 0; }
+.items .subject { flex: 1 1 0; min-width: 0; font-weight: 400; color: var(--ink); text-decoration: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+.items .subject:hover { text-decoration: underline; }
+.items .n { font-weight: 600; margin-right: .5rem; }
+.tickets td:has(> .items) { width: 50%; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem; gap: .75rem 1rem; align-items: start; scroll-margin-top: 5rem; }
+.item summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; list-style: none; }
+.item summary::-webkit-details-marker { display: none; }
+.item summary .n { color: var(--ink-soft); font-weight: 600; }
+.item summary .n::before { content: "›"; display: inline-block; width: 1rem; }
+.item details[open] summary .n::before { transform: rotate(90deg); transform-origin: 30% 55%; }
+.item summary:hover strong { text-decoration: underline; }
+.item summary .d-block > .num .d-block { display: inline !important; }
+.item .body { margin: .75rem 0 .25rem 1rem; padding-left: 1rem; border-left: 2px solid var(--line); }
+@media (max-width: 767.98px) { .item { grid-template-columns: minmax(0, 1fr); } .tickets td:has(> .items) { width: auto; } }
 .pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .75rem; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .875rem; }
 pre.mono { white-space: pre-wrap; }
@@ -160,24 +177,20 @@ summary { cursor: pointer; }
 
 /* Thêm yêu cầu: mỗi ý một hàng như bảng tính, màn hình hẹp thì xếp dọc */
 .line { display: grid; gap: .75rem; padding: 1rem; border-bottom: 1px solid var(--line); }
-.line label:not(.btn) { display: block; }
-.line label > span, .line .cap { display: block; font-weight: 600; margin-bottom: .25rem; }
+.line label { display: block; }
+.line label > span { display: block; font-weight: 600; margin-bottom: .25rem; }
 .line textarea { field-sizing: content; min-height: 3.9rem; max-height: 22rem; }
 .line-head { display: none; }
-.picked { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; font-size: .8125rem; overflow-wrap: anywhere; }
-.picked:empty { display: none; }
-.picked img { width: 2.25rem; height: 2.25rem; object-fit: cover; border: 1px solid var(--line); border-radius: .25rem; }
-.line .btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .c-remove .btn { color: var(--ink-soft); text-decoration: none; }
 @media (max-width: 1199.98px) { .c-remove .btn::after { content: " Bỏ ý này"; } }
 @media (min-width: 576px) and (max-width: 1199.98px) { .line { grid-template-columns: repeat(3, minmax(0, 1fr)); } .c-content, .c-note { grid-column: 1 / -1; } }
 @media (min-width: 1200px) {
-  .line { grid-template-columns: minmax(12rem, 3fr) 9.5rem minmax(6rem, 1fr) minmax(6.5rem, 1.3fr) 4.25rem 8.5rem 7.75rem 5.25rem 1.75rem; gap: 0; padding: 0; }
+  .line { grid-template-columns: minmax(14rem, 3fr) 9.5rem minmax(8rem, 1.3fr) 4.25rem 9.5rem 10rem 1.75rem; gap: 0; padding: 0; }
   .line > * { padding: .4rem; border-right: 1px solid var(--line); min-width: 0; }
   .line > :last-child { border-right: 0; }
   .line-head { display: grid; background: #eef1f3; color: var(--ink-soft); font-size: .8125rem; font-weight: 600; }
   .line-head > span { padding: .5rem .6rem; white-space: nowrap; }
-  .line:not(.line-head) label > span, .line .cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .line:not(.line-head) label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .line .form-control, .line .form-select { padding-inline: .5rem; }
   .line .form-select { padding-right: 1.6rem; background-position: right .45rem center; }
   .c-remove .btn { padding: .35rem 0; width: 100%; }

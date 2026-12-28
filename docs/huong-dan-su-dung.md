@@ -15,8 +15,8 @@ Team Support và dev đều đăng nhập bằng email và mật khẩu. Dev ch�
 
 ## Support làm hằng ngày
 
-1. **Ghi yêu cầu.** Bấm Thêm yêu cầu, dán link bất kỳ trên website của khách, kể cả trang con. Hệ thống hiện tên khách và chọn sẵn dev của khách, đổi được sang dev khác hoặc người trong team Support. Không có link thì gõ tên khách. Mỗi ý là một hàng ngang như bảng tính, khách gửi nhiều ý thì bấm + Thêm ý, hàng mới giữ deadline, mảng và người làm của hàng trên. Ảnh chụp Zalo dán thẳng bằng Ctrl+V vào ô của ý nào thì ảnh vào ý đó. Số thứ tự, ngày gửi và trạng thái Mới được đặt tự động. Kỹ thuật note và ghi chú ngắn khi gửi dev nhập ở trang chi tiết của ý.
-   **Khách mới:** link chưa có trong hệ thống thì nhập tên khách ngay tại chỗ, hoặc bấm Nhập luôn PM, Account, Dev, tài khoản truy cập. Lưu khách xong sẽ quay lại yêu cầu đang viết dở, riêng ảnh đã chọn thì phải chọn lại.
+1. **Ghi yêu cầu.** Bấm Thêm yêu cầu, dán link bất kỳ trên website của khách, kể cả trang con. Hệ thống hiện tên khách và chọn sẵn dev của khách, đổi được sang dev khác hoặc người trong team Support. Không có link thì gõ tên khách. Mỗi ý là một hàng ngang như bảng tính, khách gửi nhiều ý thì bấm + Thêm ý, hàng mới giữ deadline, mảng và người làm của hàng trên. Website không lưu ảnh: tải ảnh lên công cụ ngoài rồi dán link vào nội dung, link tự bấm được. Số thứ tự, ngày gửi và trạng thái Mới được đặt tự động. Kỹ thuật note và ghi chú ngắn khi gửi dev nhập ở trang chi tiết của ý.
+   **Khách mới:** link chưa có trong hệ thống thì nhập tên khách ngay tại chỗ, hoặc bấm Nhập luôn PM, Account, Dev, tài khoản truy cập. Lưu khách xong sẽ quay lại yêu cầu đang viết dở.
 2. **Gửi dev.** Vào Gửi dev, bỏ chọn ý chưa muốn gửi, bấm Sao chép tin rồi dán vào nhóm chat. Sau đó bấm Đánh dấu đã gửi dev. Tin được chia theo mảng A, D, E, F, mỗi dòng gồm khách, link, người làm, deadline gần nhất và số ý. Tên người trong tin là chữ thường, muốn báo cho họ thì gõ lại @ trong Google Chat.
 3. **Phản hồi khách.** Khi dev bấm Done, yêu cầu hiện ở Phản hồi khách. Kiểm tra lại, chép tin mẫu gửi khách, rồi bấm Đã phản hồi khách. Chưa đạt thì ghi lý do và bấm Trả lại dev.
 4. **Nhắc hạn.** Thêm hạn bảo trì, hosting, domain, SSL cho từng khách. Tới lúc cần nhắc, số đếm hiện cạnh Nhắc hạn trên menu và có thư gửi cho team. Gia hạn xong thì kiểm tra ngày mới rồi bấm Đã gia hạn.
@@ -49,7 +49,7 @@ Người có quyền quản trị thấy thêm trang Cài đặt: tài khoản t
 
 **Giới hạn trong mạng nội bộ.** Nhập các IP được phép ở trang Cài đặt, mỗi dòng một địa chỉ hoặc một dải. Người ngoài danh sách không mở được trang đăng nhập lẫn link gửi dev. Để trống thì không giới hạn. Nếu lỡ bị khóa hết, đặt `TICKET_IP_CHECK=false` trong `.env`.
 
-**Dọn ảnh.** Chỉ xóa ảnh tải lên quá 10 ngày, của yêu cầu đã phản hồi khách hoặc đã hủy. Ảnh của yêu cầu đang mở và các tệp PDF, Word, Excel luôn được giữ. Có hai cách:
+**Dọn ảnh.** Website không nhận ảnh mới, phần này dành cho ảnh đã tải lên trước đây. Chỉ xóa ảnh tải lên quá 10 ngày, của yêu cầu đã phản hồi khách hoặc đã hủy. Ảnh của yêu cầu đang mở và các tệp PDF, Word, Excel luôn được giữ. Có hai cách:
 
 - Thủ công: bấm nút Dọn ảnh ở trang Cài đặt, nơi có tổng dung lượng ảnh.
 - Tự động: sau 30 ngày kể từ lần dọn gần nhất. Dọn thủ công thì đếm lại từ ngày đó.

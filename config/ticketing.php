@@ -23,8 +23,6 @@ return [
         'image_days' => 10,
         // Số ngày giữa hai lần dọn tự động, tính lại từ lần dọn gần nhất kể cả dọn tay.
         'image_cycle_days' => 30,
-        'max_files' => 5,
-        'max_kb' => 10 * 1024,
         'types' => [
             'png' => ['image/png'],
             'jpg' => ['image/jpeg'],

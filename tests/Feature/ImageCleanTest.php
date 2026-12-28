@@ -13,8 +13,9 @@ class ImageCleanTest extends SupportTestCase
     /** Một yêu cầu có một ảnh và một tệp văn bản. */
     private function ticket(string $content, string $status): Ticket
     {
-        $this->support()->post('/tickets', $this->ticketInput(['content' => $content, 'files' => [UploadedFile::fake()->image('a.png', 30, 30), UploadedFile::fake()->createWithContent('a.txt', 'chu')]]))->assertSessionHasNoErrors();
+        $this->support()->post('/tickets', $this->ticketInput(['content' => $content]))->assertSessionHasNoErrors();
         $ticket = Ticket::latest('id')->first();
+        $this->attach($ticket, UploadedFile::fake()->image('a.png', 30, 30), UploadedFile::fake()->createWithContent('a.txt', 'chu'));
         $ticket->moveTo($status);
         $ticket->save();
 

@@ -4,10 +4,9 @@
         @foreach(array_filter(['Được giao cho bạn' => $mine, 'Chưa có người làm' => $free->isNotEmpty() ? $free : null]) as $heading => $tickets)
         <section class="sheet"><header><h2>{{ $heading }}</h2><span class="text-secondary num">{{ $tickets->count() }}</span></header>
             @if($tickets->isEmpty())<p class="in mb-0">Bạn không còn việc nào đang chờ.</p>
-            @else<table class="table tickets"><thead><tr><th>Khách</th><th>Yêu cầu</th><th>Deadline</th><th>Trạng thái</th></tr></thead><tbody>
-                @foreach($tickets as $t)<tr><td class="col-who wrap">{{ $t->customer->name }}</td>
-                    <td class="wrap"><a class="subject" href="{{ $t->customer->shareUrl() }}#y{{ $t->number }}">Ý {{ $t->number }}. {{ $t->title(180) }}</a>@if($t->group || $t->report_note)<div class="small text-secondary">{{ collect([$t->group?->name, $t->report_note])->filter()->join(' · ') }}</div>@endif</td>
-                    <td><x-deadline :ticket="$t" /></td><td class="col-status"><x-st :status="$t->status" /></td></tr>@endforeach</tbody></table>@endif
+            @else<div class="rows">
+                @foreach($tickets->groupBy('customer_id') as $items)<div><a class="fw-semibold" href="{{ $items->first()->customer->shareUrl() }}">{{ $items->first()->customer->name }}</a> <span class="small text-secondary">{{ $items->count() }} ý</span>
+                    <x-items :tickets="$items->sortBy('number')" :url="$items->first()->customer->shareUrl()" status /></div>@endforeach</div>@endif
         </section>
         @endforeach
         <section class="sheet"><header><h2>Khách của bạn</h2></header>
