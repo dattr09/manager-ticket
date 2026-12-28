@@ -29,6 +29,7 @@ class DevController extends Controller
 
         return $this->sealed(response()->view('dev.show', [
             'customer' => $customer,
+            'showAccounts' => filled($customer->accounts) && $tickets->isNotEmpty(),
             'devName' => $request->session()->get('dev_name'),
             'tickets' => $tickets, 'reported' => $reported,
             'finished' => $customer->tickets()->where('status', 'done')->with(['group', 'files'])->latest('done_at')->limit(20)->get(),
@@ -44,11 +45,11 @@ class DevController extends Controller
         return $error ? back()->withErrors(['access_code' => $error]) : redirect()->route('dev.show', $token);
     }
 
-    /** Tài khoản chỉ được gửi xuống trình duyệt khi dev bấm xem, và mỗi lần xem được ghi nhật ký. */
+    /** Tài khoản chỉ được gửi khi dev bấm xem và khách còn việc phải làm. Mỗi lần xem được ghi nhật ký. */
     public function accounts(Request $request, string $token)
     {
         $customer = $this->customer($token);
-        abort_unless($this->access->allows($request), 403);
+        abort_unless($this->access->allows($request) && $customer->tickets()->whereIn('status', config('ticketing.report_statuses'))->exists(), 403);
         Audit::log('accounts_viewed_by_link', $customer);
 
         return $this->sealed(response()->json(['accounts' => $customer->accounts]));

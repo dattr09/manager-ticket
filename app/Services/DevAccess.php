@@ -12,6 +12,11 @@ class DevAccess
 {
     private const SESSION = 'dev_access';
 
+    private const SESSION_AT = 'dev_access_at';
+
+    // Nhập mã một lần dùng được trong một ngày làm việc, tính từ lúc nhập, không gia hạn khi đang dùng.
+    private const HOURS = 8;
+
     private const WINDOW = 900;
 
     // Cả văn phòng thường chung một IP, nên giới hạn chặt theo trình duyệt và nới hơn theo IP.
@@ -40,7 +45,12 @@ class DevAccess
     /** Support đang đăng nhập xem được luôn, dev phải nhập đúng mã hiện tại. */
     public function allows(Request $request): bool
     {
-        return (bool) $request->user()?->is_active || hash_equals($this->fingerprint(), (string) $request->session()->get(self::SESSION));
+        if ($request->user()?->is_active) {
+            return true;
+        }
+
+        return (int) $request->session()->get(self::SESSION_AT) > now()->subHours(self::HOURS)->timestamp
+            && hash_equals($this->fingerprint(), (string) $request->session()->get(self::SESSION));
     }
 
     /** @return string|null Lỗi để hiển thị, null là đã mở. */
@@ -62,7 +72,7 @@ class DevAccess
             RateLimiter::decrement($key, self::WINDOW);
         }
         $request->session()->regenerate();
-        $request->session()->put(self::SESSION, $this->fingerprint());
+        $request->session()->put([self::SESSION => $this->fingerprint(), self::SESSION_AT => now()->timestamp]);
 
         return null;
     }

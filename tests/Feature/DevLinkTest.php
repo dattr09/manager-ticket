@@ -47,6 +47,28 @@ class DevLinkTest extends SupportTestCase
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'accounts_viewed_by_link')->count());
     }
 
+    public function test_accounts_are_closed_once_dev_has_nothing_left_to_do(): void
+    {
+        $this->post($this->url, ['access_code' => '123456']);
+        $this->get($this->url)->assertSee('Hiện tài khoản');
+        $this->customer()->tickets()->whereIn('status', config('ticketing.report_statuses'))->update(['status' => 'dev_done']);
+        $this->get($this->url)->assertOk()->assertDontSee('Hiện tài khoản');
+        $this->post("{$this->url}/tai-khoan")->assertForbidden();
+        // Support trả lại thì xem lại được.
+        $this->customer()->tickets()->where('number', 1)->update(['status' => 'doing']);
+        $this->post("{$this->url}/tai-khoan")->assertOk();
+    }
+
+    public function test_code_must_be_entered_again_after_eight_hours_even_in_use(): void
+    {
+        $this->post($this->url, ['access_code' => '123456']);
+        $this->at('2026-12-28 16:59');
+        $this->get($this->url)->assertSee('Trường học Mẫu');
+        $this->at('2026-12-28 17:01');
+        $this->get($this->url)->assertSee('Mã 6 số')->assertDontSee('Trường học Mẫu');
+        $this->post("{$this->url}/tai-khoan")->assertForbidden();
+    }
+
     public function test_wrong_codes_are_limited_per_browser_then_per_address(): void
     {
         $browser = fn (string $id) => $this->withCookie(config('session.cookie'), str_pad($id, 40, 'x'));

@@ -25,6 +25,8 @@ Chỉ team Support có tài khoản đăng nhập. Dev mở phiếu bằng link 
 
 - Mỗi khách có một link riêng. Mọi link dùng chung một mã 6 số, xem ở trang Gửi dev.
 - Bất kỳ ai trong team Support cũng đổi được mã. Đổi xong, mọi dev phải nhập mã mới. Nên đổi khi có người nghỉ việc hoặc rời nhóm chat.
+- Nhập mã một lần dùng được 8 giờ, sau đó phải nhập lại.
+- Tài khoản truy cập của khách chỉ hiện khi khách còn ý dev phải làm. Dev báo xong hết thì mục này tự đóng.
 - Nhập sai 5 lần trên một trình duyệt thì phải chờ 15 phút.
 - Link bị gửi nhầm thì vào trang khách, bấm Đổi link. Link cũ ngừng hoạt động ngay.
 - Dev thấy: PM, Account, Dev của khách, nội dung, ảnh, support note, kỹ thuật note, deadline, người làm và tài khoản truy cập. Dev không thấy: ghi chú nội bộ, số điện thoại và email của khách.

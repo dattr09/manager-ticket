@@ -3,7 +3,7 @@
         <div class="small text-secondary">{{ collect(['PM' => $customer->pm, 'Account' => $customer->account_manager, 'Dev' => $customer->devs])->filter()->map(fn ($name, $role) => "$role: $name")->join(' · ') }}</div></div></div>
     <x-flash />
     <div class="stack">
-        @if(filled($customer->accounts))
+        @if($showAccounts)
         <section class="sheet"><header><h2>Tài khoản truy cập</h2><form method="post" action="{{ route('dev.accounts', $customer->share_token) }}" data-reveal="#accounts">@csrf<button class="btn btn-sm btn-outline-secondary">Hiện tài khoản</button></form></header>
             <div class="in" id="accounts" hidden><pre class="mono wrap mb-2"></pre><button class="btn btn-sm btn-outline-secondary" type="button" data-copy="#accounts pre">Sao chép</button></div></section>
         @endif
