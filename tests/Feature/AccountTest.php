@@ -51,6 +51,17 @@ class AccountTest extends SupportTestCase
     public function test_two_factor_can_be_required(): void
     {
         config(['ticketing.mfa_required' => true]);
+        // Mặc định tắt hẳn, kể cả với tài khoản từng bật.
+        $user = User::where('email', 'support@canhcam.example')->firstOrFail();
+        $user->forceFill(['mfa_secret' => 'x', 'mfa_confirmed_at' => now()])->save();
+        $this->post('/login', ['email' => $user->email, 'password' => DemoSeeder::PASSWORD])->assertRedirect('/');
+        $this->get('/account')->assertOk()->assertDontSee('Xác thực hai lớp');
+        $this->post('/account/mfa', ['current_password' => DemoSeeder::PASSWORD])->assertNotFound();
+        $this->post('/logout');
+
+        config(['ticketing.mfa' => true]);
+        $this->post('/login', ['email' => $user->email, 'password' => DemoSeeder::PASSWORD])->assertRedirect('/login/mfa');
+        $user->forceFill(['mfa_secret' => null, 'mfa_confirmed_at' => null])->save();
         $this->support()->get('/')->assertRedirect('/account');
         // Dev chỉ cần email và mật khẩu.
         $this->support('an')->get('/viec')->assertOk();

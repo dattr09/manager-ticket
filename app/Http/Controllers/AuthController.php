@@ -41,7 +41,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Email hoặc mật khẩu không đúng.']);
         }
         RateLimiter::clear("login:$email|{$request->ip()}");
-        if ($user->mfa_confirmed_at) {
+        if ($user->usesMfa() && $user->mfa_confirmed_at) {
             $request->session()->regenerate();
             $request->session()->put('mfa', ['user_id' => $user->id, 'at' => now()->timestamp]);
 

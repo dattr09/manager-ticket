@@ -63,7 +63,7 @@ Gói cài từ zip không lưu đệm cấu hình, sửa `ticket-app/.env` là c
    | `MAIL_MAILER` | `smtp` hoặc `log` | `smtp` |
 
 4. Chạy `php artisan migrate --force`, rồi `php artisan db:seed --class=SetupSeeder --force` để tạo các mảng A, D, E, F.
-5. Tạo quản trị viên đầu tiên: `php artisan ticket:create-admin ten@congty.vn --name="Họ tên"`. Lệnh hỏi mật khẩu tạm, lần đăng nhập đầu phải đổi. Nên bật thêm xác thực hai lớp ở trang Tài khoản và bảo mật.
+5. Tạo quản trị viên đầu tiên: `php artisan ticket:create-admin ten@congty.vn --name="Họ tên"`. Lệnh hỏi mật khẩu tạm, lần đăng nhập đầu phải đổi.
 6. Trỏ gốc web vào thư mục `public/`, **không** trỏ vào thư mục dự án. Cho tiến trình web quyền ghi `storage/` và `bootstrap/cache/`.
 7. Tối ưu: `php artisan optimize`. Mỗi lần sửa `.env` phải chạy lại lệnh này.
 
@@ -124,7 +124,8 @@ php artisan up
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `TICKET_MFA_REQUIRED` | `false` | `true` thì mọi tài khoản Support phải bật xác thực hai lớp |
+| `TICKET_MFA` | `false` | `false` thì tắt hẳn xác thực hai lớp. `true` thì Support tự bật được ở trang Tài khoản và bảo mật |
+| `TICKET_MFA_REQUIRED` | `false` | Khi `TICKET_MFA` bật, `true` thì mọi tài khoản Support phải bật xác thực hai lớp |
 | `TICKET_OUTBOUND_PAUSED` | `false` | `true` thì dừng thư nhắc hạn |
 | `TICKET_IP_CHECK` | `true` | `false` thì bỏ qua danh sách IP được phép trong trang Cài đặt, dùng khi lỡ khóa hết mọi người |
 | `TRUSTED_PROXIES` | trống | IP của proxy đứng trước ứng dụng. Cần đặt đúng để giới hạn nhập sai mã tính theo IP thật |

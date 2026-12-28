@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng
 
-Team Support và dev đều đăng nhập bằng email và mật khẩu. Dev chỉ thấy phiếu của khách được giao, không cần xác thực hai lớp. Mọi giờ hiển thị theo giờ Việt Nam.
+Team Support và dev đều đăng nhập bằng email và mật khẩu. Dev chỉ thấy phiếu của khách được giao. Mọi giờ hiển thị theo giờ Việt Nam.
 
 ## Một yêu cầu đi qua các bước nào
 

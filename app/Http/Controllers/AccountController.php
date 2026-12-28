@@ -40,6 +40,7 @@ class AccountController extends Controller
     public function startMfa(Request $request, Mfa $mfa)
     {
         $request->validate(['current_password' => ['required', 'current_password']]);
+        abort_unless($request->user()->usesMfa(), 404);
         abort_if($request->user()->mfa_confirmed_at !== null, 409);
         $mfa->start($request->user());
 
@@ -49,6 +50,7 @@ class AccountController extends Controller
     public function confirmMfa(Request $request, Mfa $mfa)
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:10']]);
+        abort_unless($request->user()->usesMfa(), 404);
         abort_if($request->user()->mfa_confirmed_at !== null, 409);
         $codes = $mfa->confirm($request->user(), $data['code']);
         if (! $codes) {

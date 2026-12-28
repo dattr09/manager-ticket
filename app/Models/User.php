@@ -35,10 +35,15 @@ class User extends Authenticatable
         ];
     }
 
-    /** Dev chỉ cần email và mật khẩu, kể cả khi team Support bắt buộc xác thực hai lớp. */
+    /** Có dùng xác thực hai lớp không. Dev luôn chỉ cần email và mật khẩu. */
+    public function usesMfa(): bool
+    {
+        return config('ticketing.mfa') && ! $this->is_dev;
+    }
+
     public function needsMfa(): bool
     {
-        return ! $this->is_dev && config('ticketing.mfa_required');
+        return $this->usesMfa() && config('ticketing.mfa_required');
     }
 
     public function scopeActive(Builder $query): Builder
