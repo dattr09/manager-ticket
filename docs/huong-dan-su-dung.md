@@ -23,11 +23,11 @@ Team Support và dev đều đăng nhập bằng email và mật khẩu. Dev ch�
 
 ## Tài khoản và link cho dev
 
-- Quản trị viên tạo tài khoản ở **Cài đặt → Thêm dev**. Tên phải đúng với tên đang ghi ở mục Dev của khách và ở Người thực hiện, vì quyền xem đi theo tên. Không phân biệt hoa thường, nhưng phân biệt dấu. Ô Tên gợi ý sẵn các tên chưa có tài khoản.
+- Quản trị viên tạo tài khoản ở **Cài đặt → Thêm dev**. Tên trên tài khoản hiện ngay ở form khách và form yêu cầu để chọn. Nếu trước đó dev được ghi bằng tên khác, chọn tên cũ ở ô **Dev này đang được ghi là**, mọi khách và yêu cầu sẽ đổi sang tên mới.
 - Dev mở được phiếu của một khách khi có tên trong mục Dev của khách đó, hoặc đang được giao một ý còn mở. Khách khác thì chỉ thấy thông báo chưa được giao.
-- Đổi tên tài khoản dev thì phải sửa lại tên ở các khách, và ngược lại. Trang khách nhắc khi có dev chưa có tài khoản.
+- Đổi tên tài khoản dev thì tên ở các khách và yêu cầu tự đổi theo. Trang khách nhắc khi có dev chưa có tài khoản.
 - Mỗi khách có một link riêng, gửi vào nhóm chat như trước. Dev chưa đăng nhập thì đăng nhập xong sẽ vào thẳng phiếu.
-- Dev nghỉ việc: vào Cài đặt, mở tài khoản, bỏ chọn Đang hoạt động. Người đó bị đăng xuất ngay.
+- Dev nghỉ việc: vào Cài đặt, mở tài khoản, bỏ chọn Đang hoạt động. Người đó bị đăng xuất ngay và không còn được gợi ý khi thêm yêu cầu.
 - Dev quên mật khẩu: đặt mật khẩu tạm mới ở cùng chỗ.
 - Tài khoản truy cập của khách chỉ hiện khi khách còn ý dev phải làm. Dev báo xong hết thì mục này tự đóng.
 - Link bị gửi nhầm thì vào trang khách, bấm Đổi link. Link cũ ngừng hoạt động ngay.

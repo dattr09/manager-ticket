@@ -39,7 +39,7 @@ return [
     'uploaded' => 'Tải :attribute không thành công, có thể tệp quá lớn.',
 
     'attributes' => [
-        'accounts' => 'tài khoản', 'assignee' => 'người thực hiện', 'code' => 'mã', 'contact_name' => 'người liên hệ', 'content' => 'nội dung yêu cầu', 'customer' => 'khách hàng', 'customer_name' => 'tên khách', 'pm' => 'PM', 'account_manager' => 'Account', 'devs' => 'dev',
+        'accounts' => 'tài khoản', 'assignee' => 'người thực hiện', 'code' => 'mã', 'contact_name' => 'người liên hệ', 'content' => 'nội dung yêu cầu', 'customer' => 'khách hàng', 'customer_name' => 'tên khách', 'pm' => 'PM', 'account_manager' => 'Account', 'devs' => 'dev', 'devs.*' => 'dev', 'replaces' => 'tên cũ',
         'cycle_months' => 'chu kỳ', 'deadline' => 'deadline', 'dev_group_id' => 'mảng', 'dev_note' => 'kỹ thuật note', 'effort' => 'số giờ', 'email' => 'email', 'error_url' => 'link xem lỗi', 'expires_on' => 'ngày hết hạn',
         'files' => 'tệp', 'files.*' => 'tệp', 'ids' => 'yêu cầu', 'kind' => 'loại', 'label' => 'thông tin', 'name' => 'tên', 'note' => 'ghi chú', 'notes' => 'ghi chú', 'password' => 'mật khẩu', 'phone' => 'điện thoại / Zalo', 'received_on' => 'ngày gửi',
         'remind_days' => 'số ngày nhắc trước', 'reminder_emails' => 'email nhận nhắc hạn', 'report_greeting' => 'câu mở đầu', 'report_note' => 'ghi chú ngắn', 'source' => 'nguồn', 'status' => 'trạng thái', 'support_note' => 'support note',

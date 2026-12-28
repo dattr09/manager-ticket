@@ -15,6 +15,7 @@ use App\Services\IpAllowList;
 use App\Services\Mfa;
 use App\Services\RenewalReminder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -95,6 +96,7 @@ class SettingController extends Controller
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', 'not_regex:/[,;]/'], 'email' => ['required', 'email:rfc', 'max:191', Rule::unique('users')->ignore($user->id)],
+            'replaces' => ['nullable', 'string', Rule::in($access->namesWithoutAccount())],
             'role' => ['required', Rule::in(['support', 'admin', 'dev'])], 'is_active' => ['boolean'], 'temporary_password' => [$user->exists ? 'nullable' : 'required', PasswordRule::min(10)->letters()->numbers()],
         ]);
         if ($user->is($request->user()) && (! $request->boolean('is_active') || $data['role'] !== 'admin')) {
@@ -113,13 +115,19 @@ class SettingController extends Controller
             $user->forceFill(['mfa_secret' => null, 'mfa_confirmed_at' => null, 'mfa_recovery_codes' => null]);
         }
         $revoke = $user->exists && ($user->isDirty(['password', 'is_dev']) || ($user->isDirty('is_active') && ! $user->is_active));
-        $user->save();
+        // Tên ở khách và yêu cầu luôn theo tên tài khoản dev.
+        $renamed = DB::transaction(function () use ($access, $user, $dev, $data) {
+            $old = [$user->getOriginal('is_dev') ? $user->getOriginal('name') : null, $data['replaces'] ?? null, $user->name];
+            $user->save();
+
+            return $dev ? array_sum(array_map(fn (string $name) => $access->rename($name, $user->name), array_filter($old))) : 0;
+        });
         Audit::changes('user_saved', $user);
         if ($revoke) {
             $user->revokeSessions();
         }
 
-        return $this->done($request, ['message' => 'Đã lưu tài khoản.'], route('settings'));
+        return $this->done($request, ['message' => 'Đã lưu tài khoản.'.($renamed ? " Đã cập nhật tên dev ở $renamed khách và yêu cầu." : '')], route('settings'));
     }
 
     public function resetMfa(Request $request, User $user, Mfa $mfa)

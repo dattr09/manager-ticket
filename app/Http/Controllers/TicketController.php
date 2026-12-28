@@ -54,7 +54,7 @@ class TicketController extends Controller
     {
         $customer = Customer::find($request->integer('customer'));
 
-        return view('tickets.create', ['customer' => $customer, 'customers' => Customer::where('is_active', true)->orderBy('name')->pluck('name'), 'groups' => DevGroup::options(), 'people' => $this->people($customer, null)]);
+        return view('tickets.create', ['customer' => $customer, 'customers' => Customer::where('is_active', true)->orderBy('name')->pluck('name'), 'groups' => DevGroup::options(), 'people' => $this->people($customer, null), 'devs' => app(DevAccess::class)->accountNames()]);
     }
 
     /** Một khách, nhiều ý. Lưu hết hoặc không lưu ý nào. */
@@ -230,10 +230,12 @@ class TicketController extends Controller
      */
     private function people(?Customer $customer, ?string $current): array
     {
-        $devs = $customer?->devNames() ?? [];
+        $access = app(DevAccess::class);
+        $devs = $access->assignable($customer);
         $groups = [
-            'Dev của khách' => $devs, 'Team Support' => User::support()->orderBy('name')->pluck('name')->all(),
-            'Dev khác' => app(DevAccess::class)->missing(User::active()->where('is_dev', true)->pluck('name'), $devs),
+            'Dev của khách' => $devs,
+            'Dev khác' => $access->missing($access->accountNames(), $devs),
+            'Team Support' => User::support()->orderBy('name')->pluck('name')->all(),
         ];
         if ($current && ! in_array($current, array_merge(...array_values($groups)), true)) {
             $groups['Đang ghi'] = [$current];

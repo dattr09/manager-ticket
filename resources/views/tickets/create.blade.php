@@ -3,7 +3,7 @@
     <form method="post" action="{{ route('tickets.store') }}" enctype="multipart/form-data" data-ajax data-draft="ticket-new" autocomplete="off" class="sheet">
         @csrf
         <div class="in row gy-3">
-            <div class="col-lg-6" id="customer-pick" data-lookup="{{ route('customers.lookup') }}" data-create="{{ route('customers.create') }}">
+            <div class="col-lg-6" id="customer-pick" data-lookup="{{ route('customers.lookup') }}" data-create="{{ route('customers.create') }}" data-devs="{{ json_encode($devs) }}">
                 <x-f name="customer" label="Link website của khách" required :value="$customer?->website_url ?? $customer?->name" list="customers" maxlength="1000" data-no-draft="1" :autofocus="! $customer" placeholder="Dán link bất kỳ trên website, hoặc gõ tên khách" />
                 <datalist id="customers">@foreach($customers as $name)<option value="{{ $name }}">@endforeach</datalist>
                 <div class="found" id="customer-found" role="status" hidden></div>

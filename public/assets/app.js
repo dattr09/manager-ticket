@@ -286,19 +286,25 @@
     const fresh = $('#customer-new');
     let last = null;
     let turn = 0;
-    const setDevs = (devs) => $$('select[data-people]', form).forEach((people) => {
-      const keep = people.value;
-      $('optgroup[label="Dev của khách"]', people)?.remove();
-      if (devs.length) {
-        const group = document.createElement('optgroup');
-        group.label = 'Dev của khách';
-        group.append(...devs.map((name) => new Option(name, name)));
-        people.options[0].after(group);
-      }
-      const names = [...people.options].map((o) => o.value);
-      // Giữ người đã chọn nếu vẫn hợp lệ, nếu không thì lấy dev đầu tiên của khách.
-      people.value = keep && names.includes(keep) ? keep : (devs[0] ?? '');
-    });
+    const allDevs = JSON.parse(pick.dataset.devs);
+    let autoDev = '';
+    const setDevs = (devs) => {
+      const groups = { 'Dev của khách': devs, 'Dev khác': allDevs.filter((name) => !devs.includes(name)) };
+      $$('select[data-people]', form).forEach((people) => {
+        const keep = people.value;
+        $$('optgroup', people).filter((g) => g.label in groups).forEach((g) => g.remove());
+        Object.entries(groups).filter(([, names]) => names.length).reverse().forEach(([label, names]) => {
+          const group = document.createElement('optgroup');
+          group.label = label;
+          group.append(...names.map((name) => new Option(name, name)));
+          people.options[0].after(group);
+        });
+        // Giữ người đã tự chọn. Người được chọn sẵn theo khách trước thì đổi sang dev đầu tiên của khách này.
+        const valid = [...people.options].some((o) => o.value === keep);
+        people.value = keep && keep !== autoDev && valid ? keep : (devs[0] ?? '');
+      });
+      autoDev = devs[0] ?? '';
+    };
     const reset = () => { found.hidden = true; fresh.hidden = true; nameInput.required = false; nameInput.disabled = true; };
     const look = async () => {
       const q = input.value.trim();

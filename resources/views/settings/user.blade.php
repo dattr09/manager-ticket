@@ -4,7 +4,8 @@
     <form method="post" action="{{ route('users.save', $user->exists ? $user : null) }}" data-ajax class="sheet form-page">@csrf
         <div class="in row gy-3">
             <x-f col="col-md-6" name="role" label="Loại tài khoản" type="select" required :options="['support' => 'Support', 'admin' => 'Support, có quyền quản trị', 'dev' => 'Dev']" :value="$user->is_dev ? 'dev' : ($user->is_admin ? 'admin' : 'support')" hint="Dev chỉ thấy phiếu của khách được giao, không vào được phần của Support và không cần xác thực hai lớp." />
-            <x-f col="col-md-6" name="name" label="Tên" required :value="$user->name" list="dev-names" autocomplete="off" hint="Với dev: ghi đúng tên đang dùng ở mục Dev của khách và Người thực hiện." />
+            <x-f col="col-md-6" name="name" label="Tên" required :value="$user->name" list="dev-names" autocomplete="off" hint="Tên dev hiện ngay ở form khách và form yêu cầu. Đổi tên ở đây thì các chỗ đó đổi theo." />
+            @if($devNames)<x-f col="col-md-6" name="replaces" label="Dev này đang được ghi là" type="select" :options="array_combine($devNames, $devNames)" empty="Không có, hoặc trùng tên ở trên" hint="Chỉ dùng cho dev. Chọn tên cũ thì tên đó ở mọi khách và yêu cầu được đổi thành tên tài khoản." />@endif
             <datalist id="dev-names">@foreach($devNames as $name)<option value="{{ $name }}"></option>@endforeach</datalist>
             <x-f col="col-md-6" name="email" label="Email" type="email" required :value="$user->email" />
             <x-f col="col-md-6" name="temporary_password" label="Mật khẩu tạm" type="password" :required="! $user->exists" autocomplete="new-password" hint="Ít nhất 10 ký tự, có chữ và số. Người dùng phải đổi ở lần đăng nhập đầu." />
